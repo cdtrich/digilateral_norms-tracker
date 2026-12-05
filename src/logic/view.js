@@ -1,8 +1,8 @@
 // Pure derivation of everything the UI renders from (model, state). UI modules only draw this.
-import { TOPICS, JOBS, ORIENTATIONS, CARD_THRESHOLD } from '../config.js';
+import { TOPICS, JOBS, ORIENTATIONS, CARD_THRESHOLD, INSTITUTION_TYPE } from '../config.js';
 import { createMatcher, statusOfLinks, STATUS } from './match.js';
 import { resolveSearch } from './search.js';
-import { isOpening, isAdaptive, criteriaOf, CRITERIA_KEYS } from './state.js';
+import { isOpening, isAdaptive, isLens, isAwaitingInstitution, itemIsCriterion, criteriaOf, CRITERIA_KEYS } from './state.js';
 import { fixedLayout } from './layout-fixed.js';
 import { adaptiveLayout } from './layout-adaptive.js';
 
@@ -54,20 +54,33 @@ export function criterionPhrase(key, value, model) {
   }
 }
 
-/** Chip order: view 2 puts the item first (wireframe), then the shared criteria. */
-const chipKeys = (adaptive) => (adaptive ? ['item', ...CRITERIA_KEYS] : CRITERIA_KEYS);
+/** Chip order: the item first when it is a criterion (wireframe), then the shared criteria. */
+const chipKeys = (itemFirst) => (itemFirst ? ['item', ...CRITERIA_KEYS] : CRITERIA_KEYS);
+
+/**
+ * Entities of the institution type, by name: the list for “How is it relevant to my institution?”.
+ * Only entities in the data appear (an institution with no coded link is not in entities.csv).
+ */
+export function institutionList(model) {
+  return model.entities
+    .filter((e) => e.type === INSTITUTION_TYPE)
+    .map((e) => ({ id: e.entity_id, name: e.name, links: model.linksByEntity.get(e.entity_id)?.length ?? 0 }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'en'));
+}
 
 export function derive(model, state) {
   const adaptive = isAdaptive(state);
+  const lens = isLens(state);
+  const awaiting = isAwaitingInstitution(state);
   const search = resolveSearch(model.entities, state.q, { all: state.all });
   const criteria = criteriaOf(state);
   const matcherOpts = { searchMatches: search.matches, includeSecondary: state.sec };
   const matcher = createMatcher(criteria, matcherOpts);
   const { byId: statusById, totals } = statusOfLinks(model.links, matcher);
   const layout = adaptive
-    ? adaptiveLayout(model.links, criteria, { ...matcherOpts, norms: model.norms, showNonMatching: state.non, cardThreshold: CARD_THRESHOLD })
+    ? adaptiveLayout(model.links, criteria, { ...matcherOpts, norms: model.norms, showNonMatching: state.non || lens, cardThreshold: CARD_THRESHOLD })
     : fixedLayout(model.links, model.norms);
-  const chips = chipKeys(adaptive).filter((k) => String(state[k] ?? '').trim() !== '').map((k) => ({
+  const chips = chipKeys(itemIsCriterion(state)).filter((k) => String(state[k] ?? '').trim() !== '').map((k) => ({
     key: k, value: state[k], label: criterionLabel(k, state[k].trim?.() ?? state[k], model),
   }));
   const active = chips.length > 0;
@@ -116,12 +129,19 @@ export function derive(model, state) {
     ? new Map(model.links.map((l) => [l.link_id, l.entity_id === selectedEntity ? STATUS.DEFAULT : STATUS.NONE]))
     : statusById;
 
+  const opening = isOpening(state);
+  // The norm × topic/job matrix belongs to the landing view only: nothing chosen, nothing drilled into.
+  const showMatrix = !opening && !awaiting && !active && !state.block && selectedEntity === '' && state.by !== 'institution';
+
   return {
     adaptive,
+    lens,
+    awaiting,
+    showMatrix,
     criteria,
     layout,
     includeSecondary: state.sec,
-    opening: isOpening(state),
+    opening,
     displayById,
     dimmed,
     search,

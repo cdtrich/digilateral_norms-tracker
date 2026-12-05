@@ -119,7 +119,7 @@ test('V3 topic chosen: 95 of 196, regrouped by norm with “p +s” headers; sec
   await expect(gridDots(page, 'partial')).toHaveCount(65);
   await expect(gridDots(page, 'none')).toHaveCount(0);
   expect(await groupHeaders(page)).toEqual({ A: '24 +4', B: '4 +5', C: '2 +15', D: '0 +4', E: '0 +2', F: '0 +12', G: '0 +15', H: '0 +8' });
-  await expect(page.locator('.matrix--adaptive .matrix__btn[data-hit="full"]')).toHaveCount(3);
+  await expect(page.locator('.matrix')).toHaveCount(0); // matrix on the landing view only
   await expect(page.locator('[aria-live]')).toHaveText('95 of 196 links match: topic Stability and security.');
   await expectNoSeriousAxe(page, 'V3');
 
@@ -183,6 +183,48 @@ test('V7 show non-matching dots: fixed blocks, all 196 dots, non-matches pale', 
   await expect(page.locator('.dot-grid .block')).toHaveCount(7);
   await expect(page.locator('.legend:visible')).toContainText('No match (shown because “Show non-matching dots” is on)');
   await expectNoSeriousAxe(page, 'V7');
+});
+
+test('topic block titles are clickable and choose the topic; no block counts', async ({ page }) => {
+  await page.goto('./?by=topic');
+  await ready(page);
+  await expect(page.locator('.dot-grid .block__count')).toHaveCount(0);
+  await expect(page.locator('.matrix')).toBeVisible();
+  await page.getByRole('button', { name: 'Stability and security. Show only this topic' }).click();
+  await expect(page).toHaveURL(/topic=Stability\+and\+security/);
+  await expect(page.locator('#count-heading')).toHaveText('95 of 196 links');
+});
+
+test('job lens: topic blocks stay, all 196 dots, the job’s links light up', async ({ page }) => {
+  await page.goto('./?by=job&job=Diplomat');
+  await ready(page);
+  await expect(page.locator('.dot-grid .block')).toHaveCount(7);
+  await expect(gridDots(page)).toHaveCount(196);
+  await expect(gridDots(page, 'full')).toHaveCount(30);
+  await expect(gridDots(page, 'partial')).toHaveCount(63);
+  await expect(page.locator('article.card')).toHaveCount(0);
+  await expectNoSeriousAxe(page, 'job lens');
+});
+
+test('explore by institution (view 2): waits dimmed, then lights up the institution’s links in topic blocks', async ({ page }) => {
+  await page.goto('./');
+  await ready(page);
+  await page.getByRole('button', { name: /How is it relevant to my institution/ }).click();
+  await expect(page).toHaveURL(/\?by=institution$/);
+  await expect(page.locator('.inst-btn')).toHaveCount(15);
+  await expect(page.locator('.view-host')).toHaveAttribute('aria-hidden', '');
+  await expect(page.getByLabel('Find an item')).toBeHidden();
+  await expectNoSeriousAxe(page, 'V institution waiting');
+  await page.locator('.inst-btn', { hasText: 'European External Action Service (EEAS)' }).click();
+  await expect(page).toHaveURL(new RegExp(`by=institution&item=${EEAS}`));
+  await expect(page.locator('.dot-grid .block')).toHaveCount(7);
+  await expect(gridDots(page)).toHaveCount(196);
+  await expect(gridDots(page, 'full')).toHaveCount(8);
+  await expect(page.locator('.chip')).toHaveText(['Item: EEAS×']);
+  await expectNoSeriousAxe(page, 'V institution chosen');
+  // switching back to topics keeps the item as an adaptive criterion
+  await page.getByRole('button', { name: 'Topic', exact: true }).click();
+  await expect(page.locator('article.card')).toHaveCount(8);
 });
 
 test('Clear all returns to all dots and keeps the display options', async ({ page }) => {

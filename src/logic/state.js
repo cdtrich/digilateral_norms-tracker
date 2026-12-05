@@ -4,7 +4,7 @@ import { TOPICS, JOBS, TYPES, ORIENTATIONS, VIEWS, DEFAULT_VIEW } from '../confi
 export const DEFAULT_STATE = Object.freeze({
   view: DEFAULT_VIEW, // '1' fixed | '2' adaptive (BUILD_SPEC 8)
   tab: 'explore', // explore | methodology
-  by: '', // '' (opening, S0) | topic | job
+  by: '', // '' (opening, S0) | topic | job | institution
   q: '',
   item: '', // chosen entity_id: a criterion in view 2, a selection (dims the rest) in view 1
   norm: '',
@@ -30,10 +30,25 @@ const MAX_QUERY = 200;
 
 export const isAdaptive = (state) => state.view === '2';
 
+/**
+ * The chosen item is a criterion (it filters and turns dots yellow) in view 2, and in both views when
+ * exploring by institution. Otherwise, in view 1, it is a selection that dims the other dots.
+ */
+export const itemIsCriterion = (state) => isAdaptive(state) || state.by === 'institution';
+
+/**
+ * Job and institution are lenses on the topic grid (REVISIONS v2): every link stays in its topic block and
+ * only the highlighting changes. View 1 is always drawn that way; in view 2 this forces the fixed layout.
+ */
+export const isLens = (state) => state.by === 'job' || state.by === 'institution';
+
+/** Exploring by institution with none chosen yet: the grid waits, dimmed and inert. */
+export const isAwaitingInstitution = (state) => state.tab === 'explore' && state.by === 'institution' && !state.item;
+
 /** The active criteria of a state as an object (empty strings for inactive ones). */
 export function criteriaOf(state) {
   const c = Object.fromEntries(CRITERIA_KEYS.map((k) => [k, state[k]]));
-  c.item = isAdaptive(state) ? state.item : '';
+  c.item = itemIsCriterion(state) ? state.item : '';
   return c;
 }
 
@@ -42,7 +57,7 @@ function allowedValues(model) {
   return {
     view: [...VIEWS],
     tab: ['explore', 'methodology'],
-    by: ['topic', 'job'],
+    by: ['topic', 'job', 'institution'],
     q: null,
     norm: model.norms.map((n) => n.norm_id),
     orientation: Object.keys(ORIENTATIONS),

@@ -40,11 +40,15 @@ test('S0 opening → S1 topic exploration', async ({ page }) => {
   await expectNoSeriousAxe(page, 'S1');
 });
 
-test('S1 block counts are computed from the data', async ({ page }) => {
+test('S1 block counts are computed from the data (in the title label; no visible count)', async ({ page }) => {
   await page.goto('./?view=1&by=topic');
   await ready(page);
+  await expect(page.locator('.block .block__count')).toHaveCount(0);
   const counts = await page.locator('.block').evaluateAll((blocks) =>
-    Object.fromEntries(blocks.map((b) => [b.querySelector('.block__title-btn').textContent, Number(b.querySelector('.block__count').textContent)])));
+    Object.fromEntries(blocks.map((b) => {
+      const btn = b.querySelector('.block__title-btn');
+      return [btn.textContent, Number(btn.getAttribute('aria-label').match(/, (\d+) links/)[1])];
+    })));
   expect(counts).toEqual({
     'Incident response and management': 54, 'Critical infrastructure': 37, 'Stability and security': 30,
     'Supply chain security': 22, 'Cybercrime and terrorism': 20, 'Vulnerability disclosure': 18, 'Human rights and privacy': 15,
@@ -206,15 +210,71 @@ test('S6 block focus with breadcrumb; Escape goes up', async ({ page }) => {
   await expect(page.locator('.crumbs li')).toHaveText(['All topics', 'Incident response', 'Norm B']);
 });
 
-test('matrix cell sets norm and topic, second click clears', async ({ page }) => {
+test('matrix on the landing view only: a cell sets norm and topic and the matrix steps aside', async ({ page }) => {
   await page.goto('./?view=1&by=topic');
   await ready(page);
   const cell = page.getByRole('button', { name: /^Norm A \(do\), Stability and security: 24 links/ });
   await cell.click();
   await expect(page).toHaveURL(/norm=A&topic=Stability\+and\+security/);
   await expect(page.locator('button.dot[data-status="full"]')).toHaveCount(24);
-  await page.getByRole('button', { name: /^Norm A \(do\), Stability and security: 24 links/ }).click();
-  await expect(page.locator('.chip')).toHaveCount(0);
+  await expect(page.locator('.matrix')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear all' }).click();
+  await expect(page.locator('.matrix')).toBeVisible();
+  // drilling into a block hides it too
+  await page.getByRole('button', { name: /^Incident response and management, 54 links/ }).click();
+  await expect(page.locator('.matrix')).toHaveCount(0);
+});
+
+test('explore by institution (view 1): list of institutions, grid waits, then a lens on the topic grid', async ({ page }) => {
+  await page.goto('./?view=1');
+  await ready(page);
+  await page.getByRole('button', { name: /How is it relevant to my institution/ }).click();
+  await expect(page).toHaveURL(/\?view=1&by=institution$/);
+  const list = page.locator('.inst-btn');
+  await expect(list).toHaveCount(15);
+  await expect(page.locator('.institutions')).toContainText('Only institutions coded in the report appear.');
+  await expect(page.locator('.view-host')).toHaveAttribute('aria-hidden', '');
+  await expect(page.locator('.matrix')).toHaveCount(0);
+  await expect(page.locator('#f-norm')).toBeHidden();
+  await expectNoSeriousAxe(page, 'institution waiting');
+
+  const enisa = list.filter({ hasText: 'European Union Agency for Cybersecurity (ENISA)' });
+  await expect(enisa).toContainText('18 links');
+  await enisa.click();
+  await expect(enisa).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.view-host')).not.toHaveAttribute('aria-hidden', '');
+  await expect(page.locator('button.dot')).toHaveCount(196);
+  await expect(page.locator('button.dot[data-status="full"]')).toHaveCount(18);
+  await expect(page.locator('#panel-title')).toHaveText('European Union Agency for Cybersecurity (ENISA)');
+  await expectNoSeriousAxe(page, 'institution chosen');
+  await page.keyboard.press('Escape');
+  await expect(page).not.toHaveURL(/item=/);
+  await expect(enisa).toBeFocused();
+});
+
+test('legend across the top, footer link, norm pop-up with the full title', async ({ page }) => {
+  await page.goto('./?view=1&by=topic');
+  await ready(page);
+  const legend = page.locator('.main > .legend-bar .legend:visible');
+  await expect(legend).toContainText('Norm asks states to refrain');
+  const legendBox = await legend.boundingBox();
+  const gridBox = await page.locator('.view-host').boundingBox();
+  expect(legendBox.y).toBeLessThan(gridBox.y);
+  await expect(page.locator('.site-footer a')).toHaveAttribute('href', 'https://digilateral.eu');
+
+  const title = page.locator('.norm-group__title').first();
+  await title.click();
+  const pop = page.getByRole('dialog');
+  await expect(pop).toBeVisible();
+  await expect(pop.locator('.norm-pop__title')).toBeFocused();
+  await expect(pop.locator('.norm-pop__text.placeholder')).toBeVisible(); // no norm text in the data yet
+  await expectNoSeriousAxe(page, 'norm pop-up');
+  await page.keyboard.press('Escape');
+  await expect(pop).toBeHidden();
+  await expect(title).toBeFocused();
+  await title.click();
+  await pop.getByRole('button', { name: /^Show only Norm / }).click();
+  await expect(page).toHaveURL(/norm=/);
 });
 
 test('View as table is a real table with every link', async ({ page }) => {

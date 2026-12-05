@@ -1,8 +1,7 @@
-// Left column: intro, opening cards (S0) or controls (S1+), legend.
+// Left column: intro, opening cards (S0), then controls (S1+) or the institution list (explore by institution).
 import { TYPES, ORIENTATIONS, SEARCH_DEBOUNCE_MS } from '../config.js';
-import { h } from './dom.js';
-import { orderedTopics, orderedJobs } from '../logic/view.js';
-import { renderLegend, createLegendV2 } from './legend.js';
+import { h, fmt, plural } from './dom.js';
+import { orderedTopics, orderedJobs, institutionList } from '../logic/view.js';
 import { createCombobox } from './combobox.js';
 
 export function createLeftPanel(ctx) {
@@ -20,8 +19,9 @@ export function createLeftPanel(ctx) {
   );
 
   // Explore by
-  const byBtns = ['topic', 'job'].map((by) =>
-    h('button', { type: 'button', class: 'seg__btn', 'aria-pressed': 'false', onClick: () => store.set({ by }) }, by === 'topic' ? c.topic : c.job));
+  const BY = ['topic', 'job', 'institution'];
+  const byBtns = BY.map((by) =>
+    h('button', { type: 'button', class: 'seg__btn', 'aria-pressed': 'false', onClick: () => store.set({ by }) }, c[by]));
   const exploreBy = h('div', { class: 'field' },
     h('span', { class: 'field__label', id: 'explore-by-label' }, c.exploreBy),
     h('div', { class: 'seg', role: 'group', 'aria-labelledby': 'explore-by-label' }, byBtns));
@@ -73,16 +73,31 @@ export function createLeftPanel(ctx) {
     return { key, input, el: h('div', { class: 'check' }, input, h('label', { for: `f-${key}` }, label)) };
   };
   const checks = [checkbox('sec', c.includeSecondary), checkbox('non', c.showNonMatching)];
-  const legend1 = renderLegend(copy);
-  const legend2 = createLegendV2(copy);
-  const filters = h('div', { class: 'filters', id: filtersId }, exploreBy, selects.map((s) => s.el), h('div', { class: 'checks' }, checks.map((x) => x.el)), legend1, legend2.el);
+  const filters = h('div', { class: 'filters', id: filtersId }, selects.map((s) => s.el), h('div', { class: 'checks' }, checks.map((x) => x.el)));
   filterToggle.addEventListener('click', () => {
     const open = filterToggle.getAttribute('aria-expanded') !== 'true';
     filterToggle.setAttribute('aria-expanded', String(open));
     filters.classList.toggle('is-open', open);
   });
 
-  const controls = h('div', { class: 'controls' }, search, combo.el, filterToggle, filters);
+  // Explore by institution: the list of institutions in the data replaces search and filters.
+  const t = copy.institutions;
+  const instButtons = new Map();
+  const institutions = h('section', { class: 'institutions', 'aria-labelledby': 'institutions-h' },
+    h('h2', { class: 'institutions__heading', id: 'institutions-h' }, t.heading),
+    h('ul', { class: 'institutions__list' }, institutionList(model).map((it) => {
+      const b = h('button', {
+        type: 'button', class: 'inst-btn', 'aria-pressed': 'false', 'data-entity': it.id,
+        onClick: () => { const on = store.get().item === it.id; actions.chooseInstitution(on ? '' : it.id, b); },
+      },
+        h('span', { class: 'inst-btn__name' }, it.name),
+        h('span', { class: 'inst-btn__count' }, fmt(t.linksSuffix, { n: it.links, linksNoun: plural(it.links, 'link', 'links') })));
+      instButtons.set(it.id, b);
+      return h('li', {}, b);
+    })),
+    h('p', { class: 'small' }, t.note));
+
+  const controls = h('div', { class: 'controls' }, exploreBy, search, combo.el, filterToggle, filters, institutions);
   const el = h('aside', { class: 'left', 'aria-label': 'Explore controls' },
     h('p', { class: 'intro placeholder' }, copy.intro),
     opening,
@@ -99,13 +114,14 @@ export function createLeftPanel(ctx) {
       combo.update(state);
       checks[1].el.hidden = !view2;
       for (const x of checks) x.input.checked = state[x.key];
-      legend1.hidden = view2;
-      legend2.el.hidden = !view2;
-      legend2.update(state, view);
       opening.hidden = !view.opening;
       controls.hidden = view.opening;
-      byBtns[0].setAttribute('aria-pressed', String(state.by === 'topic'));
-      byBtns[1].setAttribute('aria-pressed', String(state.by === 'job'));
+      BY.forEach((by, i) => byBtns[i].setAttribute('aria-pressed', String(state.by === by)));
+      const byInst = state.by === 'institution';
+      institutions.hidden = !byInst;
+      for (const x of [filterToggle, filters]) x.hidden = byInst;
+      if (byInst) { search.hidden = true; combo.el.hidden = true; }
+      for (const [id, b] of instButtons) b.setAttribute('aria-pressed', String(state.item === id));
       if (document.activeElement !== input && timer === null && input.value !== state.q) input.value = state.q;
       for (const s of selects) if (s.input.value !== state[s.key]) s.input.value = state[s.key];
     },

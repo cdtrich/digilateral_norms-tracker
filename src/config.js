@@ -35,6 +35,12 @@ export const JOB_NOT_SPECIFIED = 'Not specified';
 /** Entity types; also the dot order inside a norm group (BUILD_SPEC 5.4). */
 export const TYPES = Object.freeze(['Legislation', 'Policies', 'Institutions', 'Partnerships']);
 
+/** The entity type listed under “How is it relevant to my institution?”. */
+export const INSTITUTION_TYPE = 'Institutions';
+
+/** Footer link to the publisher. */
+export const PUBLISHER_URL = 'https://digilateral.eu';
+
 /** Norm orientation values and their tags. DO = outlined, DON’T = filled Jet + dark top edge. */
 export const ORIENTATIONS = Object.freeze({
   positive: { tag: 'DO', label: 'Do' },
