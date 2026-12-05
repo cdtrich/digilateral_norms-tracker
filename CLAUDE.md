@@ -28,6 +28,7 @@ Jet `#333333`, Electric Blue `#0033FF`, White, Sunglow `#FFCC33`; secondary Ligh
 npx serve .          # preview locally (fetch does not work over file://)
 npm test             # unit tests (node:test)
 npm run test:e2e     # Playwright + axe (dev only)
+npm run test:pipeline  # data step tests (R + readxl)
 npm run check-data   # validate data/ (also run in CI)
 ```
 

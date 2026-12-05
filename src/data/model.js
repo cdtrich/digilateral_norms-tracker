@@ -1,5 +1,7 @@
 // Derived model (BUILD_SPEC 4.2): built once, immutable. Indexes only; no row is changed or dropped.
-import { TOPICS, JOBS } from '../config.js';
+// One display rule: an empty primary job reads as JOB_NOT_SPECIFIED on the model's links (owner, 2026-12-05).
+// The parsed rows (raw.links) and the CSV keep the empty cell.
+import { TOPICS, JOBS, JOB_NOT_SPECIFIED } from '../config.js';
 
 function groupBy(items, key) {
   const m = new Map();
@@ -27,7 +29,14 @@ export function buildModel(raw) {
 
   // Links carry refs to their norm and entity. A broken ref stays undefined (validation reports it).
   const links = Object.freeze(
-    raw.links.map((l) => Object.freeze({ ...l, norm: normById.get(l.norm_id), entity: entityById.get(l.entity_id) })),
+    raw.links.map((l) =>
+      Object.freeze({
+        ...l,
+        job_primary: l.job_primary === '' ? JOB_NOT_SPECIFIED : l.job_primary,
+        norm: normById.get(l.norm_id),
+        entity: entityById.get(l.entity_id),
+      }),
+    ),
   );
 
   const linksByNorm = groupBy(links, 'norm_id');

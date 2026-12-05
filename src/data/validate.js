@@ -56,7 +56,7 @@ export function validateDataset(raw, rules = DEFAULT_RULES) {
     if (!entityIds.has(l.entity_id)) report('broken-entity-ref', `${label(l)}: entity_id “${l.entity_id}” is not in entities.csv`);
     checkCoded(l, 'topic_primary', rules.topics, true, report, label);
     checkCoded(l, 'topic_secondary', rules.topics, false, report, label);
-    checkCoded(l, 'job_primary', rules.jobs, true, report, label);
+    checkCoded(l, 'job_primary', rules.jobs, false, report, label); // empty = “Not specified” (config.js)
     checkCoded(l, 'job_secondary', rules.jobs, false, report, label);
   }
 

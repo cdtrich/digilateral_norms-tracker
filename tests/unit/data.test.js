@@ -38,9 +38,28 @@ test('validation: unknown secondary job fails', () => {
   assert.deepEqual(codes(validateDataset(fixtureRaw({ links }))), ['unknown-job']);
 });
 
-test('validation: empty primary topic or job fails, empty secondary is fine', () => {
+test('validation: empty primary topic fails; empty primary job and empty secondaries are fine', () => {
   const links = FIXTURE.links.replace('2,A,Op two,dem,Stability and security,,Diplomat,', '2,A,Op two,dem,,,,');
-  assert.deepEqual(codes(validateDataset(fixtureRaw({ links }))), ['empty-topic_primary', 'empty-job_primary']);
+  assert.deepEqual(codes(validateDataset(fixtureRaw({ links }))), ['empty-topic_primary']);
+});
+
+test('model: an empty primary job reads as “Not specified”; the parsed row keeps the empty cell', () => {
+  const links = FIXTURE.links.replace('2,A,Op two,dem,Stability and security,,Diplomat,', '2,A,Op two,dem,Stability and security,,,');
+  const raw = fixtureRaw({ links });
+  assert.deepEqual(validateDataset(raw), []);
+  const m = buildModel(raw);
+  const l = m.links.find((x) => x.link_id === 2);
+  assert.equal(l.job_primary, 'Not specified');
+  assert.equal(raw.links.find((x) => x.link_id === 2).job_primary, '');
+  assert.ok(m.jobs.includes('Not specified'));
+  assert.equal(m.linksByJobPrimary.get('Not specified').length, 1);
+});
+
+test('config: the 6 job categories of the v2 data, then “Not specified”', async () => {
+  const { JOBS, JOB_NOT_SPECIFIED } = await import('../../src/config.js');
+  assert.deepEqual(JOBS.map((j) => j.value).filter((v) => v !== JOB_NOT_SPECIFIED).sort(),
+    ['Criminal justice', 'Critical infrastructure actor', 'Diplomat', 'Incident manager', 'Military', 'Threat analyst']);
+  assert.equal(JOBS.at(-1).value, JOB_NOT_SPECIFIED);
 });
 
 test('validation: unknown type fails', () => {

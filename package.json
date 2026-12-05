@@ -10,6 +10,7 @@
   "scripts": {
     "test": "node --test",
     "test:e2e": "playwright test",
+    "test:pipeline": "Rscript tests/pipeline/test_clean_norms_data.R",
     "check-data": "node scripts/check-data.js"
   },
   "devDependencies": {

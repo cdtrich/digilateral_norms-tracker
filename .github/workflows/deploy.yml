@@ -24,9 +24,19 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e   # Playwright + axe on every state in BUILD_SPEC 8
 
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - run: Rscript -e 'install.packages("readxl")' -e 'library(readxl)'
+      - run: Rscript tests/pipeline/test_clean_norms_data.R   # data step: fail and pass cases, fixture up to date
+
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: check
+    needs: [check, pipeline]
     runs-on: ubuntu-latest
     permissions:
       pages: write

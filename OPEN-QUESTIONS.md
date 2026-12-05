@@ -29,3 +29,10 @@
 19. **Item chip:** “Item: ENISA” (short name, as the spec says) or the full name (wireframe 5)?
 20. **New microcopy to review** (all in `copy.json`): the count line sentences (`countLine`), card labels and chips (`cards`), the combobox texts (`controls.find*`), the view 2 legend (`legendV2`), and the two checkbox labels.
 21. **Card threshold:** 12 links or fewer become cards (`CARD_THRESHOLD` in `config.js`). Check by eye once the client has tried it.
+
+## Raised with the data step (2026-12-05)
+
+26. **Sheet link for the Action.** The sheet is not published to the web (`…/pub?output=xlsx` gives 401). The sharing link works: `https://docs.google.com/spreadsheets/d/<id>/export?format=xlsx` downloads the whole workbook (same 15 tabs and 192 rows as `data_v2-1.xlsx`). Use that, or publish to the web and use the `…/d/e/…/pub?output=xlsx` link? Either way it goes in the repository variable `SHEET_XLSX_URL`.
+27. **Golden values vs nightly data.** The unit tests check golden values against `data/`. Once the nightly job changes the data, those tests break on the next code push, while CLAUDE.md says data updates need no code change. Proposal for step 5: golden tests run against `tests/fixtures/v2/`; tests on `data/` check only consistency (counts on the page = counts in the CSVs).
+28. **Failure emails.** GitHub sends failure notices for scheduled runs to the person who last changed the cron line of the workflow, if their notification settings (Settings > Notifications > Actions) allow it. Check that this is cd_trich after merging. Also check that branch protection on `main` (if any) lets `github-actions[bot]` push.
+29. **Three v1 items are not in the v2 data:** Council of the EU with HWPCI, PSC and RELEX; Court of Justice of the European Union; European Court of Human Rights. Listed for the client in `Claude/DATA_V2_CHECK.md` section 3, with the other v1 differences and the institution mappings (section 2).
