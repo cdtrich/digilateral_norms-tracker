@@ -30,6 +30,13 @@
 20. **New microcopy to review** (all in `copy.json`): the count line sentences (`countLine`), card labels and chips (`cards`), the combobox texts (`controls.find*`), the view 2 legend (`legendV2`), and the two checkbox labels.
 21. **Card threshold:** 12 links or fewer become cards (`CARD_THRESHOLD` in `config.js`). Check by eye once the client has tried it.
 
+## Raised with revision list v2 (2026-11-22)
+
+22. **Full norm text for the pop-up.** The data holds only the short norm titles. Where should the full text come from (UN GGE 2015 report wording?), and can it be a `text` column in the norms data (in the Google Sheet once the pipeline is set up)? Until then the pop-up shows a placeholder.
+23. **Matrix “on the landing page”:** implemented as the first view after choosing topic or job, with nothing chosen. At S0 (the opening question) the grid is faded and the matrix stays hidden. Is that the intended reading?
+24. **New microcopy to review:** third opening card (“How is it relevant to my institution?” / “Start from institutions”), “Institution” in Explore by, the institution list heading, note and hint (`institutions`), the norm pop-up texts (`normPopup`), the lens legend line (`legendV2.noneLens`), and the footer link text.
+25. **Clicking a dot of a non-institution in institution mode** chooses that item (the list then shows nothing pressed). Fine, or should dots in institution mode be inert?
+
 ## Raised with the data step (2026-12-05)
 
 26. **Sheet link for the Action.** The sheet is not published to the web (`…/pub?output=xlsx` gives 401). The sharing link works: `https://docs.google.com/spreadsheets/d/<id>/export?format=xlsx` downloads the whole workbook (same 15 tabs and 192 rows as `data_v2-1.xlsx`). Use that, or publish to the web and use the `…/d/e/…/pub?output=xlsx` link? Either way it goes in the repository variable `SHEET_XLSX_URL`.

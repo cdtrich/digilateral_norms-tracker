@@ -24,6 +24,11 @@
         "by": "job",
         "question": "How are the UN norms relevant for my job?",
         "action": "Start from job categories"
+      },
+      {
+        "by": "institution",
+        "question": "How is it relevant to my institution?",
+        "action": "Start from institutions"
       }
     ],
     "switchNote": "You can switch at any time.",
@@ -33,6 +38,7 @@
     "exploreBy": "Explore by",
     "topic": "Topic",
     "job": "Job",
+    "institution": "Institution",
     "searchLabel": "Search items or institutions",
     "searchPlaceholder": "e.g. NIS2, ENISA",
     "commissionHelper": "The European Commission is not coded per norm.",
@@ -61,6 +67,25 @@
     "findListLabel": "Items",
     "includeSecondary": "Include secondary matches",
     "showNonMatching": "Show non-matching dots"
+  },
+  "institutions": {
+    "heading": "Choose an institution",
+    "note": "Only institutions coded in the report appear.",
+    "hint": "Choose an institution on the left to see its links to the norms.",
+    "linksSuffix": "{n} {linksNoun}"
+  },
+  "normPopup": {
+    "open": "Show the full text of Norm {id}",
+    "close": "Close",
+    "text": "[Full norm text: not in the data yet. To confirm where it comes from (for example a text column in the norms data).]",
+    "filter": "Show only Norm {id}",
+    "unfilter": "Show all norms"
+  },
+  "blockTitle": {
+    "choose": "{topic}. Show only this topic"
+  },
+  "footer": {
+    "linkText": "digilateral.eu"
   },
   "legend": {
     "default": "Link (no search or filter)",
@@ -283,7 +308,8 @@
     "full": "Matches your selection",
     "partial": "Matches only via a secondary topic or job",
     "default": "No filter applied",
-    "none": "No match (shown because “Show non-matching dots” is on)"
+    "none": "No match (shown because “Show non-matching dots” is on)",
+    "noneLens": "Does not match your selection"
   },
   "countLine": {
     "headingAll": "{total} links",

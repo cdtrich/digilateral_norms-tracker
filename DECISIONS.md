@@ -77,6 +77,19 @@
 - **Title** (owner): “Cyber norms tracker: European Union”, in `copy.title` (header, page heading for screen readers) and the `<title>` in `index.html`. The header fits on one line at desktop width and wraps cleanly on mobile.
 - **`data/meta.json`** (owner): version `1.0` (first published release; the data file is `norms_tracker_data_v1.xlsx`), date `16 Nov 2026`, contact “Dr Patryk Pawlak | Digilateral” (owner edit), shown on the methodology tab as “Version 1.0 · 16 Nov 2026 · Dr Patryk Pawlak | Digilateral”. A contact that is an email address would become a mailto link; this one is plain text. `source_report_version`, `licence` and `citation` stay null (visible placeholders).
 
+## Revision list v2 (2026-11-22, `Claude/REVISIONS_v2.md`)
+
+- **Third starting point: “How is it relevant to my institution?”** (`by=institution`). The left column shows the 15 entities of type Institutions in `entities.csv` (owner: “the ones listed in the name column”; the revision list’s “43” is their link count), by name, each with its link count, and the note “Only institutions coded in the report appear.” Search and filters are hidden in this mode. Until one is chosen, the grid is dimmed and inert (like S0) with a hint. Choosing one sets `item`; focus stays on the list, and the detail panel opens. The type name is `INSTITUTION_TYPE` in `config.js`.
+- **Job and institution are lenses on the topic grid, in both views.** With `by=job` or `by=institution`, view 2 draws the fixed topic blocks with all 196 dots (as with “Show non-matching dots”): matches yellow (ring = secondary), the rest pale. View 2 used to regroup by norm when a job was chosen; that is gone. Exploring by topic stays adaptive. With `by=institution` the item is a criterion in view 1 too (yellow, with a chip), not the dim-the-rest selection. `isLens`, `itemIsCriterion`, `isAwaitingInstitution` in `state.js`.
+- **Matrix on the landing view only:** shown when nothing is chosen (no criterion, item, block focus), hidden at S0, in institution mode and as soon as anything is chosen, including from a matrix cell. `derive().showMatrix`.
+- **Block counts dropped:** the number at the top right of each topic block is gone (both views; view 1 keeps the count in the title button’s accessible name). Norm sub-group counts and card-group headers (“p +s”, “n of N”) stay.
+- **Clickable block titles:** view 1 opens block focus as before; view 2 chooses that topic.
+- **Norm pop-up:** every norm title on the grid and on card groups is a button that opens a non-modal dialog with the norm label, DO/DON’T tag, the norm text and “Show only Norm X”. The text is read from an optional `text` column in `norms.csv`; there is none yet, so a bracketed placeholder shows (OPEN-QUESTIONS 22). Escape, ×, a click outside or tabbing away closes it; focus returns to the title.
+- **Full norm titles** on the grid and card groups (no line clamp or ellipsis). The matrix row heads stay truncated (with the full title as tooltip).
+- **Legend across the top** of the main column (both views, also at S0), instead of the left column. In the lenses the pale entry reads “Does not match your selection”; with an institution the ring entry is hidden (an item has no secondary level).
+- **Footer** with a link to https://digilateral.eu (`PUBLISHER_URL` in `config.js`).
+- **Card-level “institution restrictions” filter:** dropped; it was never built.
+
 ## Data step and nightly Action (2026-12-05, `Claude/HANDOFF_claude_code.md`)
 
 - **R only** (owner): `data/clean_norms_data.R` rewritten for the v2 workbook (one tab per norm plus "Norms", "Lists", "Items"). The v1 script that merged aliases and recoded topics and types is retired (it is in git history). Needs only R ≥ 4.1 and `readxl`. No Python.
