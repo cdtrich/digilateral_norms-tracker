@@ -12,15 +12,12 @@ export function createPanel(ctx) {
 
   const closeBtn = () => h('button', { type: 'button', class: 'icon-btn panel__close', 'aria-label': copy.panel.close, onClick: () => actions.closePanel() }, '×');
 
-  /** Near the search (BUILD_SPEC 5.3.3): why a search for the Commission returns little. v2: the Commission is an
-   * institution on most links, so the note offers its institution links (the dropdown value). */
+  /** Near the search (BUILD_SPEC 5.3.3): why a search for the Commission returns little (v2: why it has no tile). */
   function commissionNote() {
     const n = copy.commissionNote;
-    const v2 = model.generation === 'v2' && model.institutions.includes('European Commission');
     return h('div', { class: 'commission-note', role: 'note' },
       h('h3', {}, forData(n.heading, model.generation)),
       h('p', {}, fmt(forData(n.body, model.generation), ctx.facts)),
-      v2 ? h('p', {}, h('button', { type: 'button', class: 'btn btn--small', onClick: () => store.set({ q: '', item: '', institution: 'European Commission' }) }, n.showLinks)) : null,
       h('a', { href: '?tab=methodology#commission', onClick: (e) => { e.preventDefault(); actions.goMethodology('commission'); } }, n.link));
   }
 

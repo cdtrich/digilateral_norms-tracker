@@ -1,7 +1,7 @@
 // Left column: intro, opening question tiles (S0), then the controls (S1+): explore by, search, filters.
 import { TYPES, ORIENTATIONS, SEARCH_DEBOUNCE_MS } from '../config.js';
 import { h, fmt, forData } from './dom.js';
-import { orderedTopics, orderedJobs, institutionOptions, shortInstitution } from '../logic/view.js';
+import { orderedTopics, orderedJobs, institutionTiles, shortInstitution } from '../logic/view.js';
 import { createCombobox } from './combobox.js';
 
 export function createLeftPanel(ctx) {
@@ -61,8 +61,8 @@ export function createLeftPanel(ctx) {
     select('orientation', c.normType, c.allNormTypes, Object.keys(ORIENTATIONS).map((o) => [o, c.normTypeOptions[o] ?? o])),
     select('topic', c.topicLabel, c.allTopics, orderedTopics(model).map((t) => [t, t])),
     select('job', c.jobLabel, c.allJobs, orderedJobs(model).map((j) => [j, j])),
-    // Institution dropdown with the filters (v2 data only): the tile institutions plus the Commission.
-    institutionOptions(model).length ? select('institution', c.institutionLabel, c.allInstitutions, institutionOptions(model).map((i) => [i, shortInstitution(i)])) : null,
+    // Institution dropdown with the filters (v2 data only): the same institutions as the tiles.
+    institutionTiles(model).length ? select('institution', c.institutionLabel, c.allInstitutions, institutionTiles(model).map((i) => [i, shortInstitution(i)])) : null,
     select('type', c.typeLabel, c.allTypes, TYPES.map((t) => [t, t])),
   ].filter(Boolean);
 

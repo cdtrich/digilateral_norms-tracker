@@ -62,14 +62,9 @@ export function criterionPhrase(key, value, model) {
 const chipKeys = (itemFirst) => (itemFirst ? ['item', ...CRITERIA_KEYS] : CRITERIA_KEYS);
 
 /**
- * Institutions offered as tiles and in the dropdown: the values in the data, in config order, without the
+ * Institutions offered as tiles and in the dropdown (owner, 2026-12-06: the Commission in neither): the values in the data, in config order, without the
  * ones marked `tile: false` (the European Commission). Empty when the data has no institution columns (v1).
  */
-/** Institutions in the dropdown: every value in the data, in config order (the Commission included). */
-export function institutionOptions(model) {
-  return [...(model.institutions ?? [])];
-}
-
 export function institutionTiles(model) {
   const hidden = new Set(INSTITUTIONS.filter((i) => i.tile === false).map((i) => i.value));
   return (model.institutions ?? []).filter((v) => !hidden.has(v));

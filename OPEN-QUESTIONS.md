@@ -53,7 +53,7 @@
 34. **“Not specified” as a seventh job tile** (dashed, with its note). Keep, or show only the six categories?
 35. **New microcopy to review** (`copy.json`): `tiles` (headings, count explanations, accessible label), `institutions.notListed`, `controls.institutionsHelper`, `blockTitle.choose` (“Highlight this topic”), the institution card labels and `countLine.splitInstitution`, and the methodology field and section on institutions.
 
-**Answered 2026-12-06 (see DECISIONS):** 30 (required once v2 is live; still open as a task), 31 (accepted), 32 (Commission in the dropdown, no tile), 33 (no counts on tiles), 34 (keep “Not specified” tile).
+**Answered 2026-12-06 (see DECISIONS):** 30 (required once v2 is live; still open as a task), 31 (accepted), 32 (Commission in neither the tiles nor the dropdown), 33 (no counts on tiles), 34 (keep “Not specified” tile).
 
 ## Raised with step 6 (2026-12-06)
 

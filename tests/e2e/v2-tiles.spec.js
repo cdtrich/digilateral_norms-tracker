@@ -82,13 +82,13 @@ for (const view of ['1', '2']) {
   });
 }
 
-test('institution dropdown with the filters: the 8 tile institutions plus the Commission', async ({ page }) => {
+test('institution dropdown with the filters: the 8 tile institutions, no Commission', async ({ page }) => {
   await page.goto('./?by=topic');
   await ready(page);
   const select = page.locator('#f-institution');
   await expect(page.getByLabel('Institution', { exact: true })).toBeVisible();
-  await expect(select.locator('option')).toHaveCount(10); // “All institutions” + 9
-  await expect(select.locator('option', { hasText: 'Commission' })).toHaveCount(1);
+  await expect(select.locator('option')).toHaveCount(9); // “All institutions” + 8
+  await expect(select.locator('option', { hasText: 'Commission' })).toHaveCount(0);
   await expect(page.locator('.tile-row--institution .tile', { hasText: 'Commission' })).toHaveCount(0);
   await select.selectOption('ENISA');
   await expect(page).toHaveURL(/institution=ENISA/);
@@ -132,12 +132,12 @@ test('topic tile highlights its block and dims the others; all dots stay', async
   await expect(page.locator('.matrix')).toBeVisible();
 });
 
-test('Commission explanation near the search: helper line, note with a button to its institution links', async ({ page }) => {
+test('Commission explanation near the search: helper line and note, both linking to the methodology', async ({ page }) => {
   await page.goto('./?by=topic');
   await ready(page);
   const n = links.filter((l) => l.institution_primary === 'European Commission' || l.institution_secondary === 'European Commission').length;
   const helper = page.locator('.combo .helper');
-  await expect(helper).toContainText(`The European Commission is an institution on ${n} of the 192 links but has no tile.`);
+  await expect(helper).toContainText(`The European Commission is an institution on ${n} of the 192 links but has no tile or filter entry.`);
   await helper.getByRole('link', { name: 'Why?' }).click();
   await expect(page).toHaveURL(/tab=methodology.*#commission$/);
   await expect(page.locator('#commission')).toContainText(`it is an institution on ${n} of the 192 links`);
@@ -147,10 +147,9 @@ test('Commission explanation near the search: helper line, note with a button to
   const note = page.locator('.panel .commission-note');
   await expect(note).toContainText('Where is the European Commission?');
   await expectNoSeriousAxe(page, 'commission note');
-  await note.getByRole('button', { name: 'Show the links where the Commission is an institution' }).click();
-  await expect(page).toHaveURL(/institution=European\+Commission/);
-  await expect(page).not.toHaveURL(/q=/);
-  await expect(gridDots(page, 'full')).toHaveCount(links.filter((l) => l.institution_primary === 'European Commission').length);
+  await expect(note.getByRole('button')).toHaveCount(0);
+  await note.getByRole('link', { name: 'Read more in the methodology' }).click();
+  await expect(page).toHaveURL(/tab=methodology.*#commission$/);
 });
 
 test('methodology with v2 data: contents, v2 text, To confirm boxes, downloads, cut-off date', async ({ page }) => {

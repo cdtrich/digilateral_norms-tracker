@@ -42,8 +42,7 @@ export const TYPES = Object.freeze(['Legislation', 'Policies', 'Institutions', '
 
 /**
  * Institutions (links.csv institution_primary / institution_secondary) in tile order, with short labels and
- * full names. `tile: false`: a valid value without a tile; the institution dropdown still offers it (owner,
- * 2026-12-06). The European Commission takes part in every stage (like the Council, Parliament and Court of
+ * full names. `tile: false`: a valid value with no tile and no dropdown entry (owner, 2026-12-06). The European Commission takes part in every stage (like the Council, Parliament and Court of
  * Justice, which are not in the data), so a note explains it (INSTRUCTIONS v2). A value in the data without an
  * entry here fails validation.
  */

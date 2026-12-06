@@ -43,7 +43,7 @@
     "searchPlaceholder": "e.g. NIS2, ENISA",
     "commissionHelper": {
       "v1": "The European Commission is not coded per norm.",
-      "v2": "The European Commission is an institution on {commissionInstitutionLinks} of the {links} links but has no tile."
+      "v2": "The European Commission is an institution on {commissionInstitutionLinks} of the {links} links but has no tile or filter entry."
     },
     "commissionHelperLink": "Why?",
     "norm": "Norm",
@@ -148,9 +148,8 @@
     },
     "body": {
       "v1": "The report does not code the European Commission or its Directorates-General per norm, because they have a stake in every norm. {commissionLinksWordCap} {commissionLinkNoun} {commissionNamesVerb} the Commission ({commissionNorms}). The other matches are legal acts and guidance with “Commission” in their title.",
-      "v2": "The European Commission takes part in every stage, from legislation to oversight, so it has no institution tile. It is an institution on {commissionInstitutionLinks} of the {links} links. The search finds items with “Commission” in their name: the Commission itself and legal acts and guidance with the word in their title."
+      "v2": "The European Commission takes part in every stage, from legislation to oversight, so it has no institution tile or filter entry. It is an institution on {commissionInstitutionLinks} of the {links} links. The search finds items with “Commission” in their name: the Commission itself and legal acts and guidance with the word in their title."
     },
-    "showLinks": "Show the links where the Commission is an institution",
     "link": "Read more in the methodology"
   },
   "mobile": {
@@ -225,7 +224,7 @@
           [
             "institution (primary, secondary)",
             {
-              "v2": "The EU institutions, bodies and agencies involved in the link, first and second. The European Commission is coded but has no tile (see “The European Commission”)."
+              "v2": "The EU institutions, bodies and agencies involved in the link, first and second. The European Commission is coded but has no tile or filter entry (see “The European Commission”)."
             }
           ]
         ]
@@ -285,12 +284,12 @@
         "paragraphs": [
           {
             "v1": "The report does not name the European Commission or its individual Directorates-General per norm, because they have a stake in every norm. The tracker follows this. The Commission appears in {commissionLinksWord} {commissionLinkNoun} only, in {commissionNorms} (coordination of security risk assessments for critical ICT supply chains). A search for “Commission” also returns {commissionOthersWord} legal acts and guidance documents that carry the word in their title. The search page explains this whenever the term is used.",
-            "v2": "The European Commission takes part in every stage, from legislation to oversight, like the Council of the EU, the European Parliament and the Court of Justice of the EU. Listing it per norm would say little, so it has no institution tile. The data still codes it: it is an institution on {commissionInstitutionLinks} of the {links} links ({commissionInstitutionPrimary} as the first institution), and the institution filter offers it. As an item, the Commission itself appears in {commissionLinksWord} {commissionLinkNoun} ({commissionNorms}). A search for “Commission” also returns {commissionOthersWord} legal acts and guidance documents that carry the word in their title. The search explains this whenever the term is used."
+            "v2": "The European Commission takes part in every stage, from legislation to oversight, like the Council of the EU, the European Parliament and the Court of Justice of the EU. Listing it per norm would say little, so it has neither an institution tile nor an entry in the institution filter. The data still codes it: it is an institution on {commissionInstitutionLinks} of the {links} links ({commissionInstitutionPrimary} as the first institution). As an item, the Commission itself appears in {commissionLinksWord} {commissionLinkNoun} ({commissionNorms}). A search for “Commission” also returns {commissionOthersWord} legal acts and guidance documents that carry the word in their title. The search explains this whenever the term is used."
           }
         ],
         "confirm": {
           "v1": "the wording of the explanation, and whether the single Commission link should stay.",
-          "v2": "the wording of this explanation, and whether the Commission should keep its place in the institution filter."
+          "v2": "the wording of this explanation."
         }
       },
       {

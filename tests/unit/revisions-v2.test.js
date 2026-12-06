@@ -191,7 +191,6 @@ test('institution path with nothing chosen: the grid is shown (no waiting state)
 // ── step 6: data generation, downloads, cut-off date, copy variants ───────────────────────────────
 import { dataGeneration } from '../../src/data/load.js';
 import { downloadsFor } from '../../src/config.js';
-import { institutionOptions } from '../../src/logic/view.js';
 import { forData } from '../../src/ui/dom.js';
 import { formatIsoDate } from '../../src/ui/methodology.js';
 
@@ -214,11 +213,10 @@ test('v2 data needs data_version.json with a cut-off date (when supplied, like m
   assert.deepEqual(validateDataset({ ...loadRealRaw(), dataVersion: null }), []); // v1: not needed
 });
 
-test('institution dropdown offers every institution in the data, the Commission included; tiles do not', () => {
-  assert.deepEqual(institutionOptions(m2), INSTITUTIONS.map((i) => i.value));
-  assert.ok(institutionOptions(m2).includes('European Commission'));
+test('the Commission stays a valid institution value (URL, matching) without tile or dropdown entry', () => {
+  assert.ok(m2.institutions.includes('European Commission'));
   assert.ok(!institutionTiles(m2).includes('European Commission'));
-  assert.deepEqual(institutionOptions(m1), []);
+  assert.deepEqual(parseQuery('?institution=European%20Commission', m2).ignored, []);
 });
 
 test('copy variants: strings apply to both, { v1, v2 } picks one, a missing variant is not shown', () => {
