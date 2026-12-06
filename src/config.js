@@ -42,9 +42,10 @@ export const TYPES = Object.freeze(['Legislation', 'Policies', 'Institutions', '
 
 /**
  * Institutions (links.csv institution_primary / institution_secondary) in tile order, with short labels and
- * full names. `tile: false`: a valid value that gets no tile and no dropdown entry. The European Commission
- * takes part in every stage (like the Council, Parliament and Court of Justice, which are not in the data),
- * so a note explains it instead (INSTRUCTIONS v2). A value in the data without an entry here fails validation.
+ * full names. `tile: false`: a valid value without a tile; the institution dropdown still offers it (owner,
+ * 2026-12-06). The European Commission takes part in every stage (like the Council, Parliament and Court of
+ * Justice, which are not in the data), so a note explains it (INSTRUCTIONS v2). A value in the data without an
+ * entry here fails validation.
  */
 export const INSTITUTIONS = Object.freeze([
   { value: 'CERT-EU', short: 'CERT-EU', name: 'Cybersecurity Service for the Union institutions, bodies, offices and agencies (CERT-EU)' },
@@ -88,15 +89,23 @@ export const BREAKPOINTS = Object.freeze({ mobile: 720, tablet: 1100 });
 /** “Draft for review” banner and “To confirm” boxes on the methodology tab. */
 export const SHOW_DRAFT_MARKERS = true;
 
-/** Files in data/ offered on the methodology tab. check-data verifies each exists. */
+/**
+ * Files in data/ offered on the methodology tab. check-data verifies each exists. `data`: only with that
+ * generation of the data (v1 = no institution columns; v2 = the sheet pipeline, which publishes the
+ * downloaded workbook unchanged as norms_tracker_data_v2.xlsx).
+ */
 export const DOWNLOADS = Object.freeze([
-  { file: 'norms_tracker_data_v1.xlsx', label: 'Full dataset (xlsx)' },
+  { file: 'norms_tracker_data_v2.xlsx', label: 'Full dataset (xlsx)', data: 'v2' },
+  { file: 'norms_tracker_data_v1.xlsx', label: 'Full dataset (xlsx)', data: 'v1' },
   { file: 'norms.csv', label: 'Norms (CSV)' },
   { file: 'entities.csv', label: 'Items (CSV)' },
   { file: 'links.csv', label: 'Links (CSV)' },
   { file: 'CLEANING_LOG.md', label: 'Cleaning log' },
   { file: 'clean_norms_data.R', label: 'Cleaning script (R)' },
 ]);
+
+/** Downloads for a data generation ('v1' | 'v2'). */
+export const downloadsFor = (generation) => DOWNLOADS.filter((d) => !d.data || d.data === generation);
 
 /** Keys expected in data/meta.json; null renders as a visible placeholder. */
 export const META_KEYS = Object.freeze(['version', 'date', 'source_report_version', 'licence', 'citation', 'contact']);

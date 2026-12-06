@@ -12,8 +12,10 @@ const read = (f) => readFileSync(join(dir, f), 'utf8');
 export async function useFixture(page) {
   for (const f of ['norms.csv', 'entities.csv', 'links.csv'])
     await page.route(`**/data/${f}`, (route) => route.fulfill({ status: 200, contentType: 'text/csv; charset=utf-8', body: read(f) }));
+  await page.route('**/data/data_version.json', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: read('data_version.json') }));
 }
 
 /** Fixture rows, parsed independently of the app, for expected counts. */
 export const fixtureLinks = () => csvParse(read('links.csv'));
 export const fixtureNorms = () => csvParse(read('norms.csv'));
+export const fixtureVersion = () => JSON.parse(read('data_version.json'));

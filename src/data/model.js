@@ -2,7 +2,7 @@
 // One display rule: an empty primary job reads as JOB_NOT_SPECIFIED on the model's links (owner, 2026-12-05).
 // The parsed rows (raw.links) and the CSV keep the empty cell.
 import { TOPICS, JOBS, INSTITUTIONS, JOB_NOT_SPECIFIED } from '../config.js';
-import { hasInstitutionColumns } from './load.js';
+import { hasInstitutionColumns, dataGeneration } from './load.js';
 
 function groupBy(items, key) {
   const m = new Map();
@@ -62,6 +62,8 @@ export function buildModel(raw) {
     entities: raw.entities,
     links,
     meta: raw.meta ?? null,
+    dataVersion: raw.dataVersion ?? null,
+    generation: dataGeneration(raw),
     normById,
     entityById,
     linksByNorm,

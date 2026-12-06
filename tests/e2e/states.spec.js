@@ -63,7 +63,7 @@ test('S2 job lens: chips, full vs ring, matrix by job', async ({ page }) => {
   await page.getByRole('button', { name: /Start from job categories/ }).click();
   await expect(page.getByRole('heading', { name: 'Norms by job category' })).toBeVisible();
   const diplomat = page.locator('.tile-row--job .tile', { hasText: 'Diplomat' });
-  await expect(diplomat).toContainText('30 · 93');
+  await expect(diplomat.locator('.tile__count')).toHaveCount(0); // no counts on tiles
   await diplomat.click();
   await expect(diplomat).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('button.dot[data-status="full"]')).toHaveCount(30);
@@ -301,6 +301,9 @@ test('Methodology: placeholders, computed counts, downloads', async ({ page, req
   await expect(page.locator('.draft-banner')).toBeVisible();
   await expect(page.locator('body')).not.toContainText('[?]');
   await expect(page.locator('#institutions')).toContainText('are not listed as institutions');
+  await expect(page.locator('#version .cutoff')).toHaveText('Data cut-off: [DATA CUT-OFF DATE]'); // v1: no data_version.json
+  await expect(page.locator('#preparation')).toContainText('name variants of items were merged'); // v1 text
+  await expect(page.locator('.downloads a[href="data/norms_tracker_data_v1.xlsx"]')).toHaveCount(1);
   for (const href of await page.locator('.downloads a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))) {
     expect((await request.get(href)).status(), href).toBe(200);
   }

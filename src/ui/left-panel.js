@@ -1,7 +1,7 @@
 // Left column: intro, opening question tiles (S0), then the controls (S1+): explore by, search, filters.
 import { TYPES, ORIENTATIONS, SEARCH_DEBOUNCE_MS } from '../config.js';
-import { h } from './dom.js';
-import { orderedTopics, orderedJobs, institutionTiles, shortInstitution } from '../logic/view.js';
+import { h, fmt, forData } from './dom.js';
+import { orderedTopics, orderedJobs, institutionOptions, shortInstitution } from '../logic/view.js';
 import { createCombobox } from './combobox.js';
 
 export function createLeftPanel(ctx) {
@@ -35,8 +35,9 @@ export function createLeftPanel(ctx) {
     if (e.key === 'Enter') { e.preventDefault(); flush(); actions.searchEnter(); }
     if (e.key === 'Escape' && input.value) { e.preventDefault(); e.stopPropagation(); input.value = ''; flush(); }
   });
-  const helper = () => h('p', { class: 'small helper' }, `${c.institutionsHelper} `,
-    h('a', { href: '?tab=methodology#institutions', onClick: (e) => { e.preventDefault(); actions.goMethodology('institutions'); } }, c.institutionsHelperLink));
+  // The Commission explanation near the search (v1: not coded per norm; v2: an institution without a tile).
+  const helper = () => h('p', { class: 'small helper' }, `${fmt(forData(c.commissionHelper, model.generation), ctx.facts)} `,
+    h('a', { href: '?tab=methodology#commission', onClick: (e) => { e.preventDefault(); actions.goMethodology('commission'); } }, c.commissionHelperLink));
   const search = h('div', { class: 'field field--search' },
     h('label', { class: 'field__label', for: 'search' }, c.searchLabel),
     input,
@@ -60,8 +61,8 @@ export function createLeftPanel(ctx) {
     select('orientation', c.normType, c.allNormTypes, Object.keys(ORIENTATIONS).map((o) => [o, c.normTypeOptions[o] ?? o])),
     select('topic', c.topicLabel, c.allTopics, orderedTopics(model).map((t) => [t, t])),
     select('job', c.jobLabel, c.allJobs, orderedJobs(model).map((j) => [j, j])),
-    // Institution dropdown with the filters (v2 data only; the same values as the institution tiles).
-    institutionTiles(model).length ? select('institution', c.institutionLabel, c.allInstitutions, institutionTiles(model).map((i) => [i, shortInstitution(i)])) : null,
+    // Institution dropdown with the filters (v2 data only): the tile institutions plus the Commission.
+    institutionOptions(model).length ? select('institution', c.institutionLabel, c.allInstitutions, institutionOptions(model).map((i) => [i, shortInstitution(i)])) : null,
     select('type', c.typeLabel, c.allTypes, TYPES.map((t) => [t, t])),
   ].filter(Boolean);
 

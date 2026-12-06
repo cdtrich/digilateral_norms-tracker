@@ -187,3 +187,64 @@ test('institution path with nothing chosen: the grid is shown (no waiting state)
   assert.equal(count(v, STATUS.DEFAULT), 192);
 });
 
+
+// ── step 6: data generation, downloads, cut-off date, copy variants ───────────────────────────────
+import { dataGeneration } from '../../src/data/load.js';
+import { downloadsFor } from '../../src/config.js';
+import { institutionOptions } from '../../src/logic/view.js';
+import { forData } from '../../src/ui/dom.js';
+import { formatIsoDate } from '../../src/ui/methodology.js';
+
+test('data generation: v1 without institution columns, v2 with them; downloads follow it', () => {
+  assert.equal(dataGeneration(loadRealRaw()), 'v1');
+  assert.equal(dataGeneration(loadFixtureRaw()), 'v2');
+  assert.equal(m1.generation, 'v1');
+  assert.equal(m2.generation, 'v2');
+  const files = (g) => downloadsFor(g).map((d) => d.file);
+  assert.ok(files('v1').includes('norms_tracker_data_v1.xlsx') && !files('v1').includes('norms_tracker_data_v2.xlsx'));
+  assert.ok(files('v2').includes('norms_tracker_data_v2.xlsx') && !files('v2').includes('norms_tracker_data_v1.xlsx'));
+  for (const g of ['v1', 'v2']) for (const f of ['norms.csv', 'entities.csv', 'links.csv', 'CLEANING_LOG.md', 'clean_norms_data.R']) assert.ok(files(g).includes(f));
+});
+
+test('v2 data needs data_version.json with a cut-off date (when supplied, like meta.json)', () => {
+  const raw = loadFixtureRaw();
+  assert.deepEqual(validateDataset({ ...raw, dataVersion: { cutoff_date: '2026-12-05' } }), []);
+  for (const bad of [null, {}, { cutoff_date: '5 Dec 2026' }])
+    assert.deepEqual(validateDataset({ ...raw, dataVersion: bad }).map((p) => p.code), ['bad-data-version']);
+  assert.deepEqual(validateDataset({ ...loadRealRaw(), dataVersion: null }), []); // v1: not needed
+});
+
+test('institution dropdown offers every institution in the data, the Commission included; tiles do not', () => {
+  assert.deepEqual(institutionOptions(m2), INSTITUTIONS.map((i) => i.value));
+  assert.ok(institutionOptions(m2).includes('European Commission'));
+  assert.ok(!institutionTiles(m2).includes('European Commission'));
+  assert.deepEqual(institutionOptions(m1), []);
+});
+
+test('copy variants: strings apply to both, { v1, v2 } picks one, a missing variant is not shown', () => {
+  assert.equal(forData('both', 'v1'), 'both');
+  assert.equal(forData({ v1: 'a', v2: 'b' }, 'v2'), 'b');
+  assert.equal(forData({ v2: 'b' }, 'v1'), null);
+  assert.equal(forData(undefined, 'v2'), null);
+  // every variant pair in copy.json has only v1 / v2 keys and string values
+  const walk = (x, path) => {
+    if (Array.isArray(x)) return x.forEach((y, i) => walk(y, `${path}[${i}]`));
+    if (x && typeof x === 'object') {
+      const keys = Object.keys(x);
+      if (keys.some((k) => k === 'v1' || k === 'v2')) {
+        assert.ok(keys.every((k) => k === 'v1' || k === 'v2'), `${path}: mixed keys`);
+        for (const k of keys) assert.equal(typeof x[k], 'string', `${path}.${k}`);
+        return;
+      }
+      for (const [k, v] of Object.entries(x)) walk(v, `${path}.${k}`);
+    }
+  };
+  walk(copy, 'copy');
+});
+
+test('cut-off date format: ISO to “6 Dec 2026”; anything else is null (placeholder shown)', () => {
+  assert.equal(formatIsoDate('2026-12-06'), '6 Dec 2026');
+  assert.equal(formatIsoDate('2026-01-15'), '15 Jan 2026');
+  assert.equal(formatIsoDate(''), null);
+  assert.equal(formatIsoDate(undefined), null);
+});

@@ -20,8 +20,6 @@
 - "Lists": 4 type, 7 topic, 6 job, 9 institution, 11 norm.
 - "Norms": 11 norms.
 - "Items": 88 items (13 with a short name, 9 with aliases).
-- Column `size` (not used on the page): "1" on 192 rows.
-- Column `version` (not used on the page): "1" on 192 rows.
 - Built norms.csv (11 norms), entities.csv (88 items, entity_id = slug of the name, 13 with a short name from "Items") and links.csv (192 links, one per row).
 
 ## Errors (0)

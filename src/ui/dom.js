@@ -1,6 +1,15 @@
 // Tiny DOM helpers shared by the UI modules.
 import { ORIENTATIONS } from '../config.js';
 
+/**
+ * Copy that depends on the data generation: a string applies to both; { v1, v2 } picks one; a missing
+ * variant means “not shown” (null). Delete the v1 variants once the v2 data is live (OPEN-QUESTIONS 30).
+ */
+export function forData(value, generation) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) return value[generation] ?? null;
+  return value ?? null;
+}
+
 /** h('button', { class: 'x', onClick: fn, 'aria-label': '…' }, child, 'text', [more]) */
 export function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);

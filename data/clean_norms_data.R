@@ -23,8 +23,9 @@ COLS_NORMS <- c("norm_id", "label", "orientation", "full_text")
 COLS_LISTS <- c("type", "topic", "job", "institution", "norm")
 COLS_ITEMS <- c("name", "short_name", "aliases")
 COLS_TAB <- c("norm", "example", "type", "name", "group1", "group2", "actor1", "actor2",
-              "institution1", "institution2", "size", "version")
+              "institution1", "institution2")
 IGNORED_COLS <- c("check")   # spreadsheet formula column, never read
+OPTIONAL_TAB_COLS <- c("size", "version")   # removed from the sheet (2026-12-06); tolerated if present, never read
 REQUIRED_FIELDS <- c("norm", "example", "type", "name", "group1", "institution1")
 ORIENTATIONS <- c("positive", "prohibitive")
 
@@ -120,7 +121,7 @@ build_tables <- function(wb, run_date = format(Sys.time(), "%Y-%m-%d", tz = "UTC
   check_cols <- function(s, want) {
     have <- setdiff(names(sheets[[s]]), ".row")
     for (cc in setdiff(want, have)) err(s, 1, cc, "", "Column is missing (or was renamed).")
-    extra <- setdiff(have, c(want, IGNORED_COLS))
+    extra <- setdiff(have, c(want, IGNORED_COLS, OPTIONAL_TAB_COLS))
     extra <- extra[extra != ""]
     for (cc in extra) warn(s, 1, cc, "", "Unexpected column; it is not read.")
     dups <- unique(have[duplicated(have) & have != ""])
@@ -130,6 +131,10 @@ build_tables <- function(wb, run_date = format(Sys.time(), "%Y-%m-%d", tz = "UTC
   if (!is.null(sheets[[SHEET_LISTS]])) check_cols(SHEET_LISTS, COLS_LISTS)
   if (!is.null(sheets[[SHEET_ITEMS]])) check_cols(SHEET_ITEMS, COLS_ITEMS)
   for (s in tabs) check_cols(s, COLS_TAB)
+  with_optional <- tabs[vapply(tabs, function(s) any(OPTIONAL_TAB_COLS %in% names(sheets[[s]])), TRUE)]
+  if (length(with_optional))
+    step("Optional columns `", paste(OPTIONAL_TAB_COLS, collapse = "`, `"), "` present in ", length(with_optional),
+         " norm tab", if (length(with_optional) > 1) "s", "; not read.")
   if (nrow(errors)) {
     step("Stopped: the workbook structure (tabs or columns) is not as expected.")
     return(fail())
@@ -267,13 +272,6 @@ build_tables <- function(wb, run_date = format(Sys.time(), "%Y-%m-%d", tz = "UTC
   for (i in which(duplicated(lk)))
     warn(d$.sheet[i], d$.row[i], "name", d$name[i], paste0("Same norm, example and item as row ", d$.row[match(lk[i], lk)], "."))
 
-  # size and version: carried in the sheet, not used on the page
-  for (cc in c("size", "version")) {
-    tb <- table(d[[cc]], useNA = "ifany")
-    step("Column `", cc, "` (not used on the page): ",
-         paste(paste0(ifelse(is.na(names(tb)), "empty", paste0("\"", names(tb), "\"")), " on ", as.integer(tb), " rows"),
-               collapse = ", "), ".")
-  }
 
   # slugs
   ids <- slug(names_data)

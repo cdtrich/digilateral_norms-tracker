@@ -141,6 +141,9 @@ export function methodologyFacts(model, { jobNotSpecified, types, topicsConfigur
     commissionLinkNoun: commissionLinks.length === 1 ? 'link' : 'links',
     commissionNamesVerb: commissionLinks.length === 1 ? 'names' : 'name',
     commissionNorms: commissionNorms.length ? commissionNorms.map((n) => `Norm ${n}`).join(', ') : '[?]',
+    // The Commission as an institution (v2 data: institution columns). Only used by v2 copy variants.
+    commissionInstitutionLinks: String(model.links.filter((l) => l.institution_primary === 'European Commission' || l.institution_secondary === 'European Commission').length),
+    commissionInstitutionPrimary: String(model.links.filter((l) => l.institution_primary === 'European Commission').length),
     commissionOthersWord: word(searchEntities(model.entities, 'Commission').matches.filter((id) => id !== commission?.entity_id).length),
     notSpecifiedNorms: notSpecifiedNorms.length ? notSpecifiedNorms.map((n) => `Norm ${n}`).join(', ') : '[?]',
   };

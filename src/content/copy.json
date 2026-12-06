@@ -1,5 +1,5 @@
 {
-  "_note": "UI copy. Text in [brackets] is a placeholder for the client. {tokens} are filled from the data (src/logic/aggregate.js methodologyFacts) and must never be replaced by typed numbers.",
+  "_note": "UI copy. Text in [brackets] is a placeholder for the client. {tokens} are filled from the data (src/logic/aggregate.js methodologyFacts) and must never be replaced by typed numbers. A { \"v1\": …, \"v2\": … } pair depends on the data generation (v2 = data with institution columns, from the sheet pipeline); a missing variant is not shown. Delete the v1 variants once the v2 data is live.",
   "title": "Cyber norms tracker: European Union",
   "tabs": {
     "explore": "Explore",
@@ -41,8 +41,11 @@
     "institution": "Institution",
     "searchLabel": "Search items or institutions",
     "searchPlaceholder": "e.g. NIS2, ENISA",
-    "institutionsHelper": "Council, Parliament, Court of Justice and Commission are not listed as institutions.",
-    "institutionsHelperLink": "Why?",
+    "commissionHelper": {
+      "v1": "The European Commission is not coded per norm.",
+      "v2": "The European Commission is an institution on {commissionInstitutionLinks} of the {links} links but has no tile."
+    },
+    "commissionHelperLink": "Why?",
     "norm": "Norm",
     "allNorms": "All norms",
     "normType": "Norm type",
@@ -139,8 +142,15 @@
     "empty": "No item matches “{q}”. Try a short name such as NIS2 or ENISA."
   },
   "commissionNote": {
-    "heading": "Why so few results for the Commission?",
-    "body": "The report does not code the European Commission or its Directorates-General per norm, because they have a stake in every norm. {commissionLinksWordCap} {commissionLinkNoun} {commissionNamesVerb} the Commission ({commissionNorms}). The other matches are legal acts and guidance with “Commission” in their title.",
+    "heading": {
+      "v1": "Why so few results for the Commission?",
+      "v2": "Where is the European Commission?"
+    },
+    "body": {
+      "v1": "The report does not code the European Commission or its Directorates-General per norm, because they have a stake in every norm. {commissionLinksWordCap} {commissionLinkNoun} {commissionNamesVerb} the Commission ({commissionNorms}). The other matches are legal acts and guidance with “Commission” in their title.",
+      "v2": "The European Commission takes part in every stage, from legislation to oversight, so it has no institution tile. It is an institution on {commissionInstitutionLinks} of the {links} links. The search finds items with “Commission” in their name: the Commission itself and legal acts and guidance with the word in their title."
+    },
+    "showLinks": "Show the links where the Commission is an institution",
     "link": "Read more in the methodology"
   },
   "mobile": {
@@ -161,7 +171,10 @@
         "nav": "What it shows",
         "heading": "What it shows",
         "paragraphs": [
-          "One dot is one link between a norm, a way of putting it into practice, and an EU instrument, institution or partnership. The tracker holds {links} links across the {norms} norms and {entities} items. An item that contributes to several norms appears once for each, so it lights up in several places when selected. Dots are grouped by topic or by job category, depending on the starting point. Yellow dots match the current search or filter."
+          {
+            "v1": "One dot is one link between a norm, a way of putting it into practice, and an EU instrument, institution or partnership. The tracker holds {links} links across the {norms} norms and {entities} items. An item that contributes to several norms appears once for each, so it lights up in several places when selected. Dots are grouped by topic or by job category, depending on the starting point. Yellow dots match the current search or filter.",
+            "v2": "One dot is one link between a norm, a way of putting it into practice, and an EU instrument, institution or partnership. The tracker holds {links} links across the {norms} norms and {entities} items. An item that contributes to several norms appears once for each, so it lights up in several places when selected. Dots are grouped by topic. Choosing a topic, job category or institution lights up its links. Yellow dots match the current search or filter."
+          }
         ]
       },
       {
@@ -192,7 +205,10 @@
           ],
           [
             "entity",
-            "The EU legislation, policy, institution or partnership that contributes. Name variants are merged."
+            {
+              "v1": "The EU legislation, policy, institution or partnership that contributes. Name variants are merged.",
+              "v2": "The EU legislation, policy, institution or partnership that contributes: one item per distinct name in the data. Short names and search aliases come from the “Items” tab of the source sheet."
+            }
           ],
           [
             "type",
@@ -208,7 +224,9 @@
           ],
           [
             "institution (primary, secondary)",
-            "The EU institutions, bodies and agencies involved in the link, first and second. The European Commission is coded but has no tile (see “Institutions not listed”)."
+            {
+              "v2": "The EU institutions, bodies and agencies involved in the link, first and second. The European Commission is coded but has no tile (see “The European Commission”)."
+            }
           ]
         ]
       },
@@ -223,12 +241,21 @@
       },
       {
         "id": "topics-jobs",
-        "nav": "Topics and job categories",
-        "heading": "Topics and job categories",
+        "nav": "Topics, jobs and institutions",
+        "heading": {
+          "v1": "Topics and job categories",
+          "v2": "Topics, job categories and institutions"
+        },
         "paragraphs": [
-          "The {topicsWord} topics and {jobsWord} job categories are the tracker’s own classification. They do not appear in the report, which is organized by norm and by mechanism (legislation, policies, institutions and partnerships). Each link has a primary and an optional secondary topic, and a primary and an optional secondary job category. Dots are grouped by the primary value, and secondary values are shown as rings. The source has no job category for {notSpecifiedNorms} (human rights and privacy), so it shows as “Not specified”."
+          {
+            "v1": "The {topicsWord} topics and {jobsWord} job categories are the tracker’s own classification. They do not appear in the report, which is organized by norm and by mechanism (legislation, policies, institutions and partnerships). Each link has a primary and an optional secondary topic, and a primary and an optional secondary job category. Dots are grouped by the primary value, and secondary values are shown as rings. The source has no job category for {notSpecifiedNorms} (human rights and privacy), so it shows as “Not specified”.",
+            "v2": "The {topicsWord} topics, {jobsWord} job categories and the institutions are the tracker’s own classification. They do not appear in the report, which is organized by norm and by mechanism (legislation, policies, institutions and partnerships). Each link has a primary and an optional secondary topic, job category and institution. Dots are grouped by primary topic. Choosing a topic, job category or institution lights up the links where it is primary (filled dots) or secondary (rings). The source has no job category for {notSpecifiedNorms} (human rights and privacy), so it shows as “Not specified”."
+          }
         ],
-        "confirm": "how topics and job categories were assigned, by whom, and whether job categories were derived from topics. In the current data almost every norm has the same primary topic and primary job, so the two starting points give nearly the same picture."
+        "confirm": {
+          "v1": "how topics and job categories were assigned, by whom, and whether job categories were derived from topics. In the current data almost every norm has the same primary topic and primary job, so the two starting points give nearly the same picture.",
+          "v2": "how topics, job categories and institutions were assigned, by whom, and whether job categories were derived from topics. The job category Military is new in this version of the data."
+        }
       },
       {
         "id": "counts",
@@ -244,7 +271,10 @@
         "nav": "Types",
         "heading": "Types",
         "paragraphs": [
-          "Every item has one of {typesWord} types: Legislation, Policies, Institutions or Partnerships. The report names three mechanisms and treats institutions and partnerships together. The tracker keeps them apart. Two links labelled with the combined type in the source were given the type the same item has elsewhere."
+          {
+            "v1": "Every item has one of {typesWord} types: Legislation, Policies, Institutions or Partnerships. The report names three mechanisms and treats institutions and partnerships together. The tracker keeps them apart. Two links labelled with the combined type in the source were given the type the same item has elsewhere.",
+            "v2": "Every item has one of {typesWord} types: Legislation, Policies, Institutions or Partnerships. The report names three mechanisms and treats institutions and partnerships together. The tracker keeps them apart."
+          }
         ],
         "confirm": "whether to keep four types or merge institutions and partnerships as in the report."
       },
@@ -253,9 +283,15 @@
         "nav": "The European Commission",
         "heading": "The European Commission",
         "paragraphs": [
-          "The report does not name the European Commission or its individual Directorates-General per norm, because they have a stake in every norm. The tracker follows this. The Commission appears in {commissionLinksWord} {commissionLinkNoun} only, in {commissionNorms} (coordination of security risk assessments for critical ICT supply chains). A search for “Commission” also returns {commissionOthersWord} legal acts and guidance documents that carry the word in their title. The search page explains this whenever the term is used."
+          {
+            "v1": "The report does not name the European Commission or its individual Directorates-General per norm, because they have a stake in every norm. The tracker follows this. The Commission appears in {commissionLinksWord} {commissionLinkNoun} only, in {commissionNorms} (coordination of security risk assessments for critical ICT supply chains). A search for “Commission” also returns {commissionOthersWord} legal acts and guidance documents that carry the word in their title. The search page explains this whenever the term is used.",
+            "v2": "The European Commission takes part in every stage, from legislation to oversight, like the Council of the EU, the European Parliament and the Court of Justice of the EU. Listing it per norm would say little, so it has no institution tile. The data still codes it: it is an institution on {commissionInstitutionLinks} of the {links} links ({commissionInstitutionPrimary} as the first institution), and the institution filter offers it. As an item, the Commission itself appears in {commissionLinksWord} {commissionLinkNoun} ({commissionNorms}). A search for “Commission” also returns {commissionOthersWord} legal acts and guidance documents that carry the word in their title. The search explains this whenever the term is used."
+          }
         ],
-        "confirm": "the wording of the explanation, and whether the single Commission link should stay."
+        "confirm": {
+          "v1": "the wording of the explanation, and whether the single Commission link should stay.",
+          "v2": "the wording of this explanation, and whether the Commission should keep its place in the institution filter."
+        }
       },
       {
         "id": "institutions",
@@ -271,13 +307,46 @@
         "nav": "Data preparation",
         "heading": "Data preparation",
         "bullets": [
-          "100 name variants of items were merged into {entities} items (for example ENISA and its long form).",
-          "Typos, encoding errors and one inconsistent topic label were corrected.",
-          "{notSpecifiedNorms} has no job category in the source and shows as “Not specified”.",
-          "Two links labelled “Institutions and Partnerships” were assigned the type the same item has elsewhere.",
-          "The norm-level field “orientation” (positive or prohibitive) was added.",
-          "Every change is listed in the cleaning log below, and the R script that makes them is available for download."
-        ]
+          {
+            "v1": "100 name variants of items were merged into {entities} items (for example ENISA and its long form)."
+          },
+          {
+            "v1": "Typos, encoding errors and one inconsistent topic label were corrected."
+          },
+          {
+            "v1": "{notSpecifiedNorms} has no job category in the source and shows as “Not specified”."
+          },
+          {
+            "v1": "Two links labelled “Institutions and Partnerships” were assigned the type the same item has elsewhere."
+          },
+          {
+            "v1": "The norm-level field “orientation” (positive or prohibitive) was added."
+          },
+          {
+            "v1": "Every change is listed in the cleaning log below, and the R script that makes them is available for download."
+          },
+          {
+            "v2": "The data comes from a Google Sheet kept by the authors. Every night a script reads it, checks it and, if it passes, publishes it here. The data cut-off date is the date of the last run that changed the data."
+          },
+          {
+            "v2": "The script changes nothing in the content. It only removes spaces at the start and end of cells, and logs every cell it trimmed."
+          },
+          {
+            "v2": "It stops, and the data already online stays as it is, if a value is not in the sheet’s lists of types, topics, job categories and institutions, a required field is empty, a norm label does not match its tab, or one item has two types."
+          },
+          {
+            "v2": "It warns about item names that are not in the sheet’s list of items, and about names that look like spelling variants of each other. Warnings do not stop it."
+          },
+          {
+            "v2": "{notSpecifiedNorms} has no job category in the source and shows as “Not specified”."
+          },
+          {
+            "v2": "The cleaning log below lists every step and warning of the last run, and the R script is available for download."
+          }
+        ],
+        "confirm": {
+          "v2": "the answers to the open points of the data check (labels, removed rows, recoded rows, institution mappings)."
+        }
       },
       {
         "id": "limits",
@@ -288,14 +357,17 @@
           "It covers the report’s internal pathway only, not EU cyber capacity-building in partner countries (external pathway).",
           "It shows that a measure aligns with a norm, not how well it is implemented. The report notes that most EU implementation is implicit: measures are rarely framed as contributions to the UN framework."
         ],
-        "confirm": "the data cut-off date and any further limits."
+        "confirm": "the data cut-off date, licence, citation and contact, and any further limits."
       },
       {
         "id": "download",
         "nav": "Download data",
         "heading": "Download data",
         "paragraphs": [
-          "The data behind the tracker and the R script that prepares it, free to reuse. [Placeholder: licence and citation.]"
+          "The data behind the tracker and the R script that prepares it, free to reuse. [Placeholder: licence and citation.]",
+          {
+            "v2": "The workbook is the authors’ source sheet as published. The three CSV files are what the page reads; the cleaning log and the R script show how they were made."
+          }
         ],
         "downloads": true
       },
@@ -305,7 +377,10 @@
         "heading": "Version and contact",
         "meta": true
       }
-    ]
+    ],
+    "contents": "Contents",
+    "cutoffLabel": "Data cut-off:",
+    "cutoffPlaceholder": "[DATA CUT-OFF DATE]"
   },
   "dot": {
     "selected": "Selected",
@@ -375,18 +450,17 @@
     "chipsLabel": "Topic, job and institution"
   },
   "tiles": {
-    "label": "{name}: {p} {linksNoun} at primary level, {s} at primary or secondary level",
     "topic": {
       "heading": "Choose a topic",
-      "explain": "Counts: links with this primary topic · with this primary or secondary topic. The chosen topic’s block is highlighted."
+      "explain": "Choose a topic to highlight its block. Its links light up; links with it as secondary topic show as rings."
     },
     "job": {
       "heading": "Choose a job category",
-      "explain": "Counts: links where it is the main job category · links where it is the main or secondary one."
+      "explain": "Choose a job category. Its links light up; links with it as secondary job category show as rings."
     },
     "institution": {
       "heading": "Choose an institution",
-      "explain": "Counts: links where it is the first institution · links where it is the first or second one.",
+      "explain": "Choose an institution. Links with it as first institution light up; links with it as second institution show as rings.",
       "note": "The Council of the EU, the European Parliament, the Court of Justice of the EU and the European Commission are not listed as institutions. They take part in every stage, from legislation to oversight, so listing them per norm would say little.",
       "noData": "The current data has no institution columns yet. Institutions appear once the updated data is published."
     }

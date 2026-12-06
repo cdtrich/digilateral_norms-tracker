@@ -52,3 +52,10 @@
 33. **Tile counts:** each tile shows “primary · primary or secondary” (as the job chips did). Keep, or drop the counts like on the cards?
 34. **“Not specified” as a seventh job tile** (dashed, with its note). Keep, or show only the six categories?
 35. **New microcopy to review** (`copy.json`): `tiles` (headings, count explanations, accessible label), `institutions.notListed`, `controls.institutionsHelper`, `blockTitle.choose` (“Highlight this topic”), the institution card labels and `countLine.splitInstitution`, and the methodology field and section on institutions.
+
+**Answered 2026-12-06 (see DECISIONS):** 30 (required once v2 is live; still open as a task), 31 (accepted), 32 (Commission in the dropdown, no tile), 33 (no counts on tiles), 34 (keep “Not specified” tile).
+
+## Raised with step 6 (2026-12-06)
+
+36. **Sheet README tab** still describes `size` and `version` and says the Commission is not listed “for now”. Suggested replacement text is in the step 6 hand-back (the README tab is not read by the pipeline, so this is for the authors only).
+37. **New microcopy to review:** the v2 variants in `copy.json` (`controls.commissionHelper`, `commissionNote`, `tiles.*.explain`, the methodology sections what-it-shows, coding, topics-jobs, types, commission, preparation, download) and `methodology.contents`, `cutoffLabel`, `cutoffPlaceholder`.

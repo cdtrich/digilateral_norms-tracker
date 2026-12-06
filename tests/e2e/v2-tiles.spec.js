@@ -2,7 +2,7 @@
 // topic grid, institution note and dropdown, full norm text. Expected counts come from the fixture CSV.
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { useFixture, fixtureLinks, fixtureNorms } from './fixture.js';
+import { useFixture, fixtureLinks, fixtureNorms, fixtureVersion } from './fixture.js';
 
 const ready = (page) => page.waitForSelector('#app[data-state="ready"]');
 const gridDots = (page, status) => page.locator(`.dot-grid button.dot${status ? `[data-status="${status}"]` : ''}`);
@@ -70,7 +70,7 @@ for (const view of ['1', '2']) {
       await expect(gridDots(page, 'full'), name).toHaveCount(p);
       await expect(gridDots(page, 'partial'), name).toHaveCount(s);
       await expect(gridDots(page)).toHaveCount(192);
-      await expect(tile.locator('.tile__count')).toHaveText(`${p} · ${p + s}`);
+      await expect(tile.locator('.tile__count')).toHaveCount(0); // no counts on tiles
       await expect(page.locator('#f-institution')).toHaveValue(name);
     }
     await expectNoSeriousAxe(page, `institution chosen v${view}`);
@@ -82,13 +82,14 @@ for (const view of ['1', '2']) {
   });
 }
 
-test('institution dropdown with the filters: 8 institutions, same criterion as the tiles', async ({ page }) => {
+test('institution dropdown with the filters: the 8 tile institutions plus the Commission', async ({ page }) => {
   await page.goto('./?by=topic');
   await ready(page);
   const select = page.locator('#f-institution');
   await expect(page.getByLabel('Institution', { exact: true })).toBeVisible();
-  await expect(select.locator('option')).toHaveCount(9); // “All institutions” + 8
-  await expect(select.locator('option', { hasText: 'Commission' })).toHaveCount(0);
+  await expect(select.locator('option')).toHaveCount(10); // “All institutions” + 9
+  await expect(select.locator('option', { hasText: 'Commission' })).toHaveCount(1);
+  await expect(page.locator('.tile-row--institution .tile', { hasText: 'Commission' })).toHaveCount(0);
   await select.selectOption('ENISA');
   await expect(page).toHaveURL(/institution=ENISA/);
   await expect(page.locator('.chip')).toHaveText(['Institution: ENISA×']);
@@ -129,6 +130,48 @@ test('topic tile highlights its block and dims the others; all dots stay', async
   await tiles.filter({ hasText: 'Supply chain' }).click();
   await expect(page.locator('.block--current')).toHaveCount(0);
   await expect(page.locator('.matrix')).toBeVisible();
+});
+
+test('Commission explanation near the search: helper line, note with a button to its institution links', async ({ page }) => {
+  await page.goto('./?by=topic');
+  await ready(page);
+  const n = links.filter((l) => l.institution_primary === 'European Commission' || l.institution_secondary === 'European Commission').length;
+  const helper = page.locator('.combo .helper');
+  await expect(helper).toContainText(`The European Commission is an institution on ${n} of the 192 links but has no tile.`);
+  await helper.getByRole('link', { name: 'Why?' }).click();
+  await expect(page).toHaveURL(/tab=methodology.*#commission$/);
+  await expect(page.locator('#commission')).toContainText(`it is an institution on ${n} of the 192 links`);
+
+  await page.goto('./?by=topic&q=Commission');
+  await ready(page);
+  const note = page.locator('.panel .commission-note');
+  await expect(note).toContainText('Where is the European Commission?');
+  await expectNoSeriousAxe(page, 'commission note');
+  await note.getByRole('button', { name: 'Show the links where the Commission is an institution' }).click();
+  await expect(page).toHaveURL(/institution=European\+Commission/);
+  await expect(page).not.toHaveURL(/q=/);
+  await expect(gridDots(page, 'full')).toHaveCount(links.filter((l) => l.institution_primary === 'European Commission').length);
+});
+
+test('methodology with v2 data: contents, v2 text, To confirm boxes, downloads, cut-off date', async ({ page }) => {
+  await page.goto('./?tab=methodology');
+  await ready(page);
+  await expect(page.getByRole('navigation', { name: 'Contents' })).toBeVisible();
+  await expect(page.locator('#topics-jobs h2')).toHaveText('Topics, job categories and institutions');
+  await expect(page.locator('#preparation')).toContainText('The script changes nothing in the content.');
+  await expect(page.locator('#preparation')).not.toContainText('name variants of items were merged');
+  await expect(page.locator('#types')).not.toContainText('combined type');
+  // open points 1–8 of INSTRUCTIONS v2 (source, do-dont, topics-jobs, counts, types, institutions, limits, preparation) + the Commission
+  await expect(page.locator('.to-confirm')).toHaveCount(9);
+  const files = await page.locator('.downloads a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  expect(files).toContain('data/norms_tracker_data_v2.xlsx');
+  expect(files).not.toContain('data/norms_tracker_data_v1.xlsx');
+  const [y, mo, d] = fixtureVersion().cutoff_date.split('-').map(Number);
+  const date = `${d} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][mo - 1]} ${y}`;
+  await expect(page.locator('#version .cutoff')).toHaveText(`Data cut-off: ${date}`);
+  await expect(page.locator('#download .cutoff')).toHaveText(`Data cut-off: ${date}`);
+  await expect(page.locator('body')).not.toContainText('[?]');
+  await expectNoSeriousAxe(page, 'methodology v2');
 });
 
 test('norm pop-up shows the full norm text from the data', async ({ page }) => {

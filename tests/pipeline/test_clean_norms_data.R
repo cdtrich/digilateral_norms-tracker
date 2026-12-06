@@ -132,6 +132,21 @@ test("renamed column", {
   wb <- fixed_wb; names(wb$sheets[["Norm C"]])[names(wb$sheets[["Norm C"]]) == "group1"] <- "topic1"
   e <- errs(wb); expect(any(e$sheet == "Norm C" & e$column == "group1" & grepl("missing", e$problem)), "no error")
 })
+test("size and version are optional: absent is fine, present is not read and not warned", {
+  wb <- fixed_wb
+  for (s in grep("^Norm ", names(wb$sheets), value = TRUE)) { wb$sheets[[s]]$size <- NULL; wb$sheets[[s]]$version <- NULL }
+  r <- build_tables(wb)
+  expect(r$ok, "failed without size/version"); eq(nrow(r$links), 192L, "links")
+  expect(!any(grepl("Optional columns", r$steps)), "optional columns logged although absent")
+  expect(!any(r$warnings$column %in% c("size", "version")), "warned about size/version")
+  wb2 <- fixed_wb
+  for (s in c("Norm A", "Norm B")) { wb2$sheets[[s]]$size <- "1"; wb2$sheets[[s]]$version <- "1" }
+  r2 <- build_tables(wb2)
+  expect(r2$ok, "failed with size/version")
+  expect(any(grepl("Optional columns `size`, `version` present in 2 norm tabs", r2$steps)), "presence not logged")
+  expect(!any(r2$warnings$column %in% c("size", "version")), "warned about size/version")
+  expect(identical(r$links, r2$links), "output differs with and without size/version")
+})
 test("missing check column is fine", {
   wb <- fixed_wb; wb$sheets[["Norm C"]]$check <- NULL
   expect(build_tables(wb)$ok, "failed")

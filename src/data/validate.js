@@ -1,6 +1,6 @@
 // Integrity checks (BUILD_SPEC 4.3). Reports problems; never fixes, defaults or drops anything.
 import { TOPICS, JOBS, INSTITUTIONS, TYPES, ORIENTATIONS, META_KEYS } from '../config.js';
-import { REQUIRED_COLUMNS, OPTIONAL_COLUMNS, hasInstitutionColumns } from './load.js';
+import { REQUIRED_COLUMNS, OPTIONAL_COLUMNS, hasInstitutionColumns, DATA_FILES } from './load.js';
 
 const DEFAULT_RULES = {
   topics: TOPICS.map((t) => t.value),
@@ -69,6 +69,13 @@ export function validateDataset(raw, rules = DEFAULT_RULES) {
       checkCoded(l, 'institution_primary', rules.institutions, false, report, label);
       checkCoded(l, 'institution_secondary', rules.institutions, false, report, label);
     }
+  }
+
+  // data_version.json (v2 data; only when supplied, as for meta.json)
+  if (withInstitutions && 'dataVersion' in raw) {
+    const d = raw.dataVersion;
+    if (!d || typeof d !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(d.cutoff_date ?? ''))
+      report('bad-data-version', `${DATA_FILES.dataVersion} is missing or has no cutoff_date (YYYY-MM-DD)`);
   }
 
   // meta.json (only when supplied; check-data and the browser always supply it)
