@@ -19,6 +19,18 @@ export const REQUIRED_COLUMNS = Object.freeze({
   ],
 });
 
+/**
+ * Columns added with the v2 data (full norm text, institutions). Checked strictly when present; the v1 data
+ * still live in data/ has none of them. Make them required once the v2 data is live (OPEN-QUESTIONS 30).
+ */
+export const OPTIONAL_COLUMNS = Object.freeze({
+  norms: ['full_text'],
+  links: ['institution_primary', 'institution_secondary'],
+});
+
+/** Whether the links carry institution columns (v2 data). */
+export const hasInstitutionColumns = (raw) => OPTIONAL_COLUMNS.links.every((c) => (raw.links?.columns ?? []).includes(c));
+
 function freezeRows(rows) {
   const out = rows.map((r) => Object.freeze(r));
   out.columns = Object.freeze([...(rows.columns ?? [])]);

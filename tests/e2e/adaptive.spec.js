@@ -110,40 +110,41 @@ test('combobox: picking sets the item chip; Enter without a highlight searches; 
   await expect(page.locator('.result-row')).toHaveCount(2);
 });
 
-test('V3 topic chosen: 95 of 196, regrouped by norm with “p +s” headers; secondary switch', async ({ page }) => {
+test('V3 topic chosen: a lens; 95 of 196, all dots stay, the block is highlighted; secondary switch', async ({ page }) => {
   await page.goto(`./?by=topic&${STAB}`);
   await ready(page);
   await expect(page.locator('#count-heading')).toHaveText('95 of 196 links');
-  await expect(page.locator('.count-line__text')).toContainText('30 with this primary topic, 65 through a secondary topic');
+  await expect(page.locator('.count-line__text')).toContainText('All 196 links stay in their topic blocks');
+  await expect(gridDots(page)).toHaveCount(196);
   await expect(gridDots(page, 'full')).toHaveCount(30);
   await expect(gridDots(page, 'partial')).toHaveCount(65);
-  await expect(gridDots(page, 'none')).toHaveCount(0);
-  expect(await groupHeaders(page)).toEqual({ A: '24 +4', B: '4 +5', C: '2 +15', D: '0 +4', E: '0 +2', F: '0 +12', G: '0 +15', H: '0 +8' });
+  await expect(gridDots(page, 'none')).toHaveCount(101);
+  await expect(page.locator('.block--current .block__title-btn')).toHaveText('Stability and security');
+  await expect(page.locator('.block--dimmed')).toHaveCount(6);
   await expect(page.locator('.matrix')).toHaveCount(0); // matrix on the landing view only
   await expect(page.locator('[aria-live]')).toHaveText('95 of 196 links match: topic Stability and security.');
   await expectNoSeriousAxe(page, 'V3');
 
   await page.getByLabel('Include secondary matches').uncheck();
   await expect(page).toHaveURL(/sec=0/);
-  await expect(gridDots(page)).toHaveCount(30);
-  expect(await groupHeaders(page)).toEqual({ A: '24', B: '4', C: '2' });
+  await expect(gridDots(page, 'partial')).toHaveCount(0);
+  await expect(gridDots(page, 'full')).toHaveCount(30);
 });
 
-test('V4 item + topic: EEAS in Stability, 8 cards with “n of N” headers, panel open', async ({ page }) => {
+test('V4 item + topic: EEAS in Stability lights up in the topic grid; without the topic, 8 cards', async ({ page }) => {
   await page.goto(`./?by=topic&item=${EEAS}&${STAB}`);
   await ready(page);
   await expect(page.locator('#count-heading')).toHaveText('8 of 196 links');
   await expect(page.locator('.chip')).toHaveText(['Item: EEAS×', 'Topic: Stability & security×']);
-  await expect(page.locator('article.card')).toHaveCount(8);
-  await expect(page.locator('article.card--partial')).toHaveCount(2);
-  await expect(page.locator('article.card', { hasText: 'Secondary topic match' })).toHaveCount(2);
-  expect(await groupHeaders(page)).toEqual({ A: '3 of 28', B: '2 of 9', C: '1 of 17', E: '1 of 2', F: '1 of 12' });
+  await expect(gridDots(page)).toHaveCount(196);
+  await expect(gridDots(page, 'full')).toHaveCount(6);
+  await expect(gridDots(page, 'partial')).toHaveCount(2);
   await expect(page.locator('#panel-title')).toHaveText('European External Action Service (EEAS)');
   await expectNoSeriousAxe(page, 'V4');
 
-  await page.getByLabel('Include secondary matches').uncheck();
-  await expect(page.locator('article.card')).toHaveCount(6);
-  expect(await groupHeaders(page)).toEqual({ A: '3 of 24', B: '2 of 4', C: '1 of 2' });
+  await page.getByRole('button', { name: 'Remove Topic: Stability & security' }).click();
+  await expect(page.locator('article.card')).toHaveCount(8);
+  await expectNoSeriousAxe(page, 'V4 cards');
 });
 
 test('V5 one item: ENISA, 18 dots by norm, tooltip on hover', async ({ page }) => {
@@ -185,14 +186,17 @@ test('V7 show non-matching dots: fixed blocks, all 196 dots, non-matches pale', 
   await expectNoSeriousAxe(page, 'V7');
 });
 
-test('topic block titles are clickable and choose the topic; no block counts', async ({ page }) => {
+test('topic block titles are clickable and highlight the topic; no block counts', async ({ page }) => {
   await page.goto('./?by=topic');
   await ready(page);
   await expect(page.locator('.dot-grid .block__count')).toHaveCount(0);
   await expect(page.locator('.matrix')).toBeVisible();
-  await page.getByRole('button', { name: 'Stability and security. Show only this topic' }).click();
+  await page.getByRole('button', { name: 'Stability and security. Highlight this topic' }).click();
   await expect(page).toHaveURL(/topic=Stability\+and\+security/);
   await expect(page.locator('#count-heading')).toHaveText('95 of 196 links');
+  await expect(page.locator('.block--current')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Stability and security. Highlight this topic' }).click();
+  await expect(page).not.toHaveURL(/topic=/);
 });
 
 test('job lens: topic blocks stay, all 196 dots, the job’s links light up', async ({ page }) => {
@@ -206,25 +210,16 @@ test('job lens: topic blocks stay, all 196 dots, the job’s links light up', as
   await expectNoSeriousAxe(page, 'job lens');
 });
 
-test('explore by institution (view 2): waits dimmed, then lights up the institution’s links in topic blocks', async ({ page }) => {
+test('explore by institution with the v1 data: no institution columns, a visible note, the grid stays usable', async ({ page }) => {
   await page.goto('./');
   await ready(page);
   await page.getByRole('button', { name: /How is it relevant to my institution/ }).click();
   await expect(page).toHaveURL(/\?by=institution$/);
-  await expect(page.locator('.inst-btn')).toHaveCount(15);
-  await expect(page.locator('.view-host')).toHaveAttribute('aria-hidden', '');
-  await expect(page.getByLabel('Find an item')).toBeHidden();
-  await expectNoSeriousAxe(page, 'V institution waiting');
-  await page.locator('.inst-btn', { hasText: 'European External Action Service (EEAS)' }).click();
-  await expect(page).toHaveURL(new RegExp(`by=institution&item=${EEAS}`));
-  await expect(page.locator('.dot-grid .block')).toHaveCount(7);
+  await expect(page.locator('.tile-row--institution')).toContainText('The current data has no institution columns yet.');
+  await expect(page.locator('.tile-row--institution .tile')).toHaveCount(0);
+  await expect(page.locator('#f-institution')).toHaveCount(0);
   await expect(gridDots(page)).toHaveCount(196);
-  await expect(gridDots(page, 'full')).toHaveCount(8);
-  await expect(page.locator('.chip')).toHaveText(['Item: EEAS×']);
-  await expectNoSeriousAxe(page, 'V institution chosen');
-  // switching back to topics keeps the item as an adaptive criterion
-  await page.getByRole('button', { name: 'Topic', exact: true }).click();
-  await expect(page.locator('article.card')).toHaveCount(8);
+  await expectNoSeriousAxe(page, 'V institution, v1 data');
 });
 
 test('Clear all returns to all dots and keeps the display options', async ({ page }) => {
@@ -237,7 +232,7 @@ test('Clear all returns to all dots and keeps the display options', async ({ pag
 });
 
 test('a dot click chooses its item; Escape closes the panel and clears the item', async ({ page }) => {
-  await page.goto(`./?by=topic&${STAB}`);
+  await page.goto('./?by=topic&type=Institutions');
   await ready(page);
   const dot = page.locator(`.dot-grid button.dot[data-entity="${EEAS}"]`).first();
   await dot.click();
@@ -246,7 +241,7 @@ test('a dot click chooses its item; Escape closes the panel and clears the item'
   await expect(page.locator('article.card')).toHaveCount(8);
   await page.keyboard.press('Escape');
   await expect(page).not.toHaveURL(/item=/);
-  await expect(gridDots(page)).toHaveCount(95);
+  await expect(gridDots(page)).toHaveCount(43); // links per type: Institutions 43
 });
 
 test('view 1 stays available and ignores view 2 options', async ({ page }) => {
@@ -261,18 +256,20 @@ test('view 1 stays available and ignores view 2 options', async ({ page }) => {
 test.describe('V8 mobile', () => {
   test.use({ viewport: { width: 390, height: 844 } });
   test('adaptive groups as a list, rows open into cards, cards for small sets', async ({ page }) => {
-    await page.goto(`./?by=topic&${STAB}`);
+    // Institutions (43 links): grouped by topic (rows), then norm (sub-rows), then the links as cards.
+    await page.goto('./?by=topic&type=Institutions');
     await ready(page);
     await expect(page.locator('.dot-grid')).toHaveCount(0);
-    const rowA = page.locator('.m-row', { hasText: 'Interstate cooperation on security' });
-    await expect(rowA).toContainText('24 +4');
-    await expect(rowA).toContainText('24 matches');
-    await rowA.click();
-    await expect(rowA).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('.cards--mobile article.card')).toHaveCount(28);
+    const row = page.locator('.m-row').first();
+    await row.click();
+    await expect(row).toHaveAttribute('aria-expanded', 'true');
+    const sub = page.locator('.m-list .m-list .m-row').first();
+    await sub.click();
+    await expect(sub).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.cards--mobile article.card').first()).toBeVisible();
     await expectNoSeriousAxe(page, 'V8 list');
 
-    await page.goto(`./?by=topic&item=${EEAS}&${STAB}`);
+    await page.goto(`./?by=topic&item=${EEAS}`);
     await ready(page);
     await expect(page.locator('.m-cards article.card')).toHaveCount(8);
     await expectNoSeriousAxe(page, 'V8 cards');
@@ -294,8 +291,9 @@ test.describe('motion', () => {
   const domOrder = (page) => page.locator('.dot-grid [data-link]').evaluateAll((els) => els.map((e) => Number(e.dataset.link)));
 
   test.use({ reducedMotion: 'no-preference' });
+  // Starting states that stay adaptive (grouped by norm): a chosen topic is a lens with fixed columns.
   test('after the animation settles the DOM equals the layout from the logic', async ({ page }) => {
-    await page.goto(`./?by=topic&${STAB}`);
+    await page.goto(`./?item=${ENISA}`);
     await ready(page);
     await settled(page);
     expect(await domOrder(page)).toEqual(await logicOrder(page));
@@ -310,17 +308,17 @@ test.describe('motion', () => {
     await expect(page.locator('article.card')).toHaveCount(8);
 
     // Interrupt: a new choice during the animation starts from the current state and still lands right.
-    await page.getByRole('button', { name: 'Remove Item: EEAS' }).click();
-    await page.getByLabel('Include secondary matches').uncheck();
+    await page.locator('#f-norm').selectOption('A');
+    await page.locator('#f-norm').selectOption('');
     await settled(page);
     await expect(page.locator('.motion-ghost')).toHaveCount(0);
     expect(await domOrder(page)).toEqual(await logicOrder(page));
-    await expect(gridDots(page)).toHaveCount(30);
+    await expect(page.locator('article.card')).toHaveCount(8);
   });
 
   test('reduced motion: the end state is immediate', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(`./?by=topic&${STAB}`);
+    await page.goto(`./?item=${ENISA}`);
     await ready(page);
     await page.locator('#f-norm').selectOption('A');
     // no waiting: the grid is already in its end state

@@ -1,8 +1,8 @@
 // Pure derivation of everything the UI renders from (model, state). UI modules only draw this.
-import { TOPICS, JOBS, ORIENTATIONS, CARD_THRESHOLD, INSTITUTION_TYPE } from '../config.js';
+import { TOPICS, JOBS, INSTITUTIONS, ORIENTATIONS, CARD_THRESHOLD } from '../config.js';
 import { createMatcher, statusOfLinks, STATUS } from './match.js';
 import { resolveSearch } from './search.js';
-import { isOpening, isAdaptive, isLens, isAwaitingInstitution, itemIsCriterion, criteriaOf, CRITERIA_KEYS } from './state.js';
+import { isOpening, isAdaptive, isLens, itemIsCriterion, criteriaOf, CRITERIA_KEYS } from './state.js';
 import { fixedLayout } from './layout-fixed.js';
 import { adaptiveLayout } from './layout-adaptive.js';
 
@@ -10,6 +10,9 @@ const topicShort = new Map(TOPICS.map((t) => [t.value, t.short]));
 const jobShort = new Map(JOBS.map((j) => [j.value, j.short]));
 export const shortTopic = (v) => topicShort.get(v) ?? v;
 export const shortJob = (v) => jobShort.get(v) ?? v;
+const institutionConf = new Map(INSTITUTIONS.map((i) => [i.value, i]));
+export const shortInstitution = (v) => institutionConf.get(v)?.short ?? v;
+export const institutionName = (v) => institutionConf.get(v)?.name ?? v;
 
 /** Ordered column values for the matrix and dropdowns (config order, then any value only the data has). */
 export function orderedTopics(model) {
@@ -37,6 +40,7 @@ export function criterionLabel(key, value, model) {
     case 'type': return `Type: ${value}`;
     case 'topic': return `Topic: ${shortTopic(value)}`;
     case 'job': return `Job: ${shortJob(value)}`;
+    case 'institution': return `Institution: ${shortInstitution(value)}`;
     default: return `${key}: ${value}`;
   }
 }
@@ -58,20 +62,17 @@ export function criterionPhrase(key, value, model) {
 const chipKeys = (itemFirst) => (itemFirst ? ['item', ...CRITERIA_KEYS] : CRITERIA_KEYS);
 
 /**
- * Entities of the institution type, by name: the list for “How is it relevant to my institution?”.
- * Only entities in the data appear (an institution with no coded link is not in entities.csv).
+ * Institutions offered as tiles and in the dropdown: the values in the data, in config order, without the
+ * ones marked `tile: false` (the European Commission). Empty when the data has no institution columns (v1).
  */
-export function institutionList(model) {
-  return model.entities
-    .filter((e) => e.type === INSTITUTION_TYPE)
-    .map((e) => ({ id: e.entity_id, name: e.name, links: model.linksByEntity.get(e.entity_id)?.length ?? 0 }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'en'));
+export function institutionTiles(model) {
+  const hidden = new Set(INSTITUTIONS.filter((i) => i.tile === false).map((i) => i.value));
+  return (model.institutions ?? []).filter((v) => !hidden.has(v));
 }
 
 export function derive(model, state) {
   const adaptive = isAdaptive(state);
   const lens = isLens(state);
-  const awaiting = isAwaitingInstitution(state);
   const search = resolveSearch(model.entities, state.q, { all: state.all });
   const criteria = criteriaOf(state);
   const matcherOpts = { searchMatches: search.matches, includeSecondary: state.sec };
@@ -117,7 +118,7 @@ export function derive(model, state) {
     announce = n === 0
       ? `No links match ${what}.`
       : `${n} ${n === 1 ? 'link matches' : 'links match'} ${what} across ${normCount} ${normCount === 1 ? 'norm' : 'norms'}` +
-        (totals.partial ? `, ${totals.partial} of them through a secondary topic or job.` : '.');
+        (totals.partial ? `, ${totals.partial} of them through a secondary topic, job or institution.` : '.');
   }
 
   // View 1, selection without search or filter: the item’s dots stay Electric Blue, every other dot dims
@@ -131,12 +132,11 @@ export function derive(model, state) {
 
   const opening = isOpening(state);
   // The norm × topic/job matrix belongs to the landing view only: nothing chosen, nothing drilled into.
-  const showMatrix = !opening && !awaiting && !active && !state.block && selectedEntity === '' && state.by !== 'institution';
+  const showMatrix = !opening && !active && !state.block && selectedEntity === '' && state.by !== 'institution';
 
   return {
     adaptive,
     lens,
-    awaiting,
     showMatrix,
     criteria,
     layout,
@@ -183,8 +183,8 @@ export function countLine(view, copy) {
   if (L.fixed) return { heading, text: fill(t.nonMatching, vars) };
   const c = view.criteria;
   const parts = [];
-  if ((c.topic || c.job) && view.includeSecondary) parts.push(fill(c.topic ? t.splitTopic : t.splitJob, vars));
-  const why = c.item ? 'item' : c.q ? 'search' : c.topic ? 'topic' : c.job ? 'job' : 'default';
+  if ((c.topic || c.job || c.institution) && view.includeSecondary) parts.push(fill(c.topic ? t.splitTopic : c.job ? t.splitJob : t.splitInstitution, vars));
+  const why = c.item ? 'item' : c.q ? 'search' : c.topic ? 'topic' : c.job ? 'job' : c.institution ? 'institution' : 'default';
   const reasons = t.grouped[L.groupBy] ?? {};
   const reason = reasons[why] ?? reasons.default;
   if (reason) parts.push(reason);

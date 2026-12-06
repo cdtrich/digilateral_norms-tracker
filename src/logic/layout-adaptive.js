@@ -15,7 +15,7 @@ const RANK = { [STATUS.FULL]: 0, [STATUS.PARTIAL]: 1, [STATUS.DEFAULT]: 0 };
  */
 export function groupingDimension(criteria = {}) {
   const pinned = {
-    topic: ['topic', 'job', 'item', 'q'].some((k) => isSet(criteria[k])),
+    topic: ['topic', 'job', 'institution', 'item', 'q'].some((k) => isSet(criteria[k])),
     norm: isSet(criteria.norm),
     type: isSet(criteria.type),
   };
@@ -85,7 +85,7 @@ export function adaptiveLayout(links, criteria = {}, options = {}) {
   const summary = { total: links.length, visible: matching.length, primary, secondary: matching.length - primary, statusById };
 
   const ghost = isSet(criteria.item) || isSet(criteria.q);
-  const split = !ghost && (isSet(criteria.topic) || isSet(criteria.job)) && includeSecondary;
+  const split = !ghost && (isSet(criteria.topic) || isSet(criteria.job) || isSet(criteria.institution)) && includeSecondary;
 
   if (showNonMatching) {
     const f = fixedLayout(links, norms);

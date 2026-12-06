@@ -23,13 +23,15 @@
 /* ---------- Left column ---------- */
 .intro { font-size: 17px; }
 .opening__heading { font-size: 30px; margin: 32px 0 20px; }
+/* Opening question tiles, inverted (INSTRUCTIONS v2): white on Electric Blue, 7.2:1. */
 .question-card {
   display: block; width: 100%; text-align: left; margin-bottom: 20px; padding: 20px 26px;
-  background: var(--white); border: 3px solid var(--electric-blue);
+  background: var(--electric-blue); color: var(--white); border: 3px solid var(--electric-blue);
 }
-.question-card:hover { background: var(--block-bg); }
-.question-card__q { display: block; font-family: var(--font-display); font-weight: 700; font-size: 22px; color: var(--electric-blue); line-height: 1.3; }
-.question-card__a { display: block; margin-top: 8px; }
+.question-card:hover { background: var(--jet); border-color: var(--jet); }
+.question-card:focus-visible { outline: 3px solid var(--jet); outline-offset: 3px; }
+.question-card__q { display: block; font-family: var(--font-display); font-weight: 700; font-size: 22px; color: var(--white); line-height: 1.3; }
+.question-card__a { display: block; margin-top: 8px; text-decoration: underline; text-underline-offset: 3px; }
 
 .field { margin-top: 20px; }
 .field__label { display: block; margin-bottom: 6px; }
@@ -49,19 +51,6 @@ button.filter-toggle { display: none; }
 .legend li[hidden] { display: none; }
 .legend .dot { flex: none; }
 .legend .small { margin: 6px 0 0; }
-
-/* Institution list (explore by institution). */
-.institutions { margin-top: 20px; }
-.institutions__heading { font-size: 20px; margin-bottom: 10px; }
-.institutions__list { list-style: none; border-top: 1px solid var(--rule); }
-.inst-btn {
-  display: flex; width: 100%; gap: 10px; justify-content: space-between; align-items: baseline; text-align: left;
-  padding: 9px 8px; border: 0; border-bottom: 1px solid var(--rule); background: var(--white); color: var(--jet);
-}
-.inst-btn:hover { background: var(--block-bg); }
-.inst-btn[aria-pressed="true"] { background: var(--sunglow); color: var(--jet); font-weight: 700; }
-.inst-btn__count { flex: none; color: var(--muted); font-size: 14px; }
-.inst-btn[aria-pressed="true"] .inst-btn__count { color: var(--jet); }
 
 /* ---------- Buttons ---------- */
 .btn { border: 1.5px solid var(--electric-blue); background: var(--white); color: var(--electric-blue); padding: 8px 14px; text-decoration: none; display: inline-block; }
@@ -114,6 +103,10 @@ button.dot:hover, button.dot:focus-visible { outline: 2px solid var(--jet); outl
 .block__title { font-size: 17px; }
 .block__title-btn { border: 0; background: none; padding: 0; text-align: left; font: inherit; color: var(--jet); }
 .block__title-btn:hover { text-decoration: underline; }
+/* A chosen topic: its block is outlined, the others dimmed (text stays at AA contrast; dots keep their state). */
+.block--current { border: 3px solid var(--electric-blue); padding: 12px 12px 16px; }
+.block--dimmed { background: var(--white); border-style: dashed; }
+.block--dimmed .block__title-btn, .block--dimmed .norm-title-btn, .block--dimmed .norm-letter { color: var(--muted); }
 .block__count { color: var(--muted); font-family: var(--font-body); font-weight: 300; font-size: 15px; }
 .block__norms { display: flex; flex-wrap: wrap; gap: 18px 16px; }
 .norm-group { width: calc(6 * var(--dot) + 5 * var(--dot-gap)); border-top: 3px solid transparent; padding-top: 8px; }
@@ -146,14 +139,15 @@ button.dot:hover, button.dot:focus-visible { outline: 2px solid var(--jet); outl
 .item-row__count { font-size: 14px; color: var(--muted); }
 .hint { margin-top: 16px; font-size: 14px; color: var(--muted); }
 
-/* ---------- Job picker ---------- */
-.job-picker { margin-bottom: 20px; }
-.job-picker__heading { font-size: 18px; margin-bottom: 4px; }
-.job-picker__chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-.job-chip { display: inline-flex; gap: 8px; align-items: baseline; border: 1.5px solid var(--electric-blue); background: var(--white); color: var(--electric-blue); padding: 6px 12px; }
-.job-chip__count { font-size: 14px; }
-.job-chip[aria-pressed="true"] { background: var(--electric-blue); color: var(--white); }
-.job-chip--muted { border-style: dashed; }
+/* ---------- Tile row (topics, jobs or institutions) ---------- */
+.tile-row { margin-bottom: 20px; }
+.tile-row__heading { font-size: 18px; margin-bottom: 4px; }
+.tile-row__tiles { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.tile { display: inline-flex; gap: 8px; align-items: baseline; border: 1.5px solid var(--electric-blue); background: var(--white); color: var(--electric-blue); padding: 6px 12px; }
+.tile__count { font-size: 14px; }
+.tile[aria-pressed="true"] { background: var(--electric-blue); color: var(--white); }
+.tile--muted { border-style: dashed; }
+.tile-row__note { max-width: 70ch; }
 
 /* ---------- Matrix ---------- */
 .matrix { margin-top: 48px; }

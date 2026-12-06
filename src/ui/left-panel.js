@@ -1,7 +1,7 @@
-// Left column: intro, opening cards (S0), then controls (S1+) or the institution list (explore by institution).
+// Left column: intro, opening question tiles (S0), then the controls (S1+): explore by, search, filters.
 import { TYPES, ORIENTATIONS, SEARCH_DEBOUNCE_MS } from '../config.js';
-import { h, fmt, plural } from './dom.js';
-import { orderedTopics, orderedJobs, institutionList } from '../logic/view.js';
+import { h } from './dom.js';
+import { orderedTopics, orderedJobs, institutionTiles, shortInstitution } from '../logic/view.js';
 import { createCombobox } from './combobox.js';
 
 export function createLeftPanel(ctx) {
@@ -35,16 +35,16 @@ export function createLeftPanel(ctx) {
     if (e.key === 'Enter') { e.preventDefault(); flush(); actions.searchEnter(); }
     if (e.key === 'Escape' && input.value) { e.preventDefault(); e.stopPropagation(); input.value = ''; flush(); }
   });
+  const helper = () => h('p', { class: 'small helper' }, `${c.institutionsHelper} `,
+    h('a', { href: '?tab=methodology#institutions', onClick: (e) => { e.preventDefault(); actions.goMethodology('institutions'); } }, c.institutionsHelperLink));
   const search = h('div', { class: 'field field--search' },
     h('label', { class: 'field__label', for: 'search' }, c.searchLabel),
     input,
-    h('p', { class: 'small helper' }, `${c.commissionHelper} `,
-      h('a', { href: '?tab=methodology#commission', onClick: (e) => { e.preventDefault(); actions.goMethodology('commission'); } }, c.commissionHelperLink)));
+    helper());
 
   // View 2: “Find an item” combobox (replaces the search box) with the same helper line.
   const combo = createCombobox(ctx);
-  combo.el.append(h('p', { class: 'small helper' }, `${c.commissionHelper} `,
-    h('a', { href: '?tab=methodology#commission', onClick: (e) => { e.preventDefault(); actions.goMethodology('commission'); } }, c.commissionHelperLink)));
+  combo.el.append(helper());
 
   // Dropdowns
   const select = (key, label, allLabel, options) => {
@@ -60,8 +60,10 @@ export function createLeftPanel(ctx) {
     select('orientation', c.normType, c.allNormTypes, Object.keys(ORIENTATIONS).map((o) => [o, c.normTypeOptions[o] ?? o])),
     select('topic', c.topicLabel, c.allTopics, orderedTopics(model).map((t) => [t, t])),
     select('job', c.jobLabel, c.allJobs, orderedJobs(model).map((j) => [j, j])),
+    // Institution dropdown with the filters (v2 data only; the same values as the institution tiles).
+    institutionTiles(model).length ? select('institution', c.institutionLabel, c.allInstitutions, institutionTiles(model).map((i) => [i, shortInstitution(i)])) : null,
     select('type', c.typeLabel, c.allTypes, TYPES.map((t) => [t, t])),
-  ];
+  ].filter(Boolean);
 
   // Mobile: filters collapse behind a toggle; search stays visible.
   const filtersId = 'filters';
@@ -80,24 +82,7 @@ export function createLeftPanel(ctx) {
     filters.classList.toggle('is-open', open);
   });
 
-  // Explore by institution: the list of institutions in the data replaces search and filters.
-  const t = copy.institutions;
-  const instButtons = new Map();
-  const institutions = h('section', { class: 'institutions', 'aria-labelledby': 'institutions-h' },
-    h('h2', { class: 'institutions__heading', id: 'institutions-h' }, t.heading),
-    h('ul', { class: 'institutions__list' }, institutionList(model).map((it) => {
-      const b = h('button', {
-        type: 'button', class: 'inst-btn', 'aria-pressed': 'false', 'data-entity': it.id,
-        onClick: () => { const on = store.get().item === it.id; actions.chooseInstitution(on ? '' : it.id, b); },
-      },
-        h('span', { class: 'inst-btn__name' }, it.name),
-        h('span', { class: 'inst-btn__count' }, fmt(t.linksSuffix, { n: it.links, linksNoun: plural(it.links, 'link', 'links') })));
-      instButtons.set(it.id, b);
-      return h('li', {}, b);
-    })),
-    h('p', { class: 'small' }, t.note));
-
-  const controls = h('div', { class: 'controls' }, exploreBy, search, combo.el, filterToggle, filters, institutions);
+  const controls = h('div', { class: 'controls' }, exploreBy, search, combo.el, filterToggle, filters);
   const el = h('aside', { class: 'left', 'aria-label': 'Explore controls' },
     h('p', { class: 'intro placeholder' }, copy.intro),
     opening,
@@ -117,11 +102,6 @@ export function createLeftPanel(ctx) {
       opening.hidden = !view.opening;
       controls.hidden = view.opening;
       BY.forEach((by, i) => byBtns[i].setAttribute('aria-pressed', String(state.by === by)));
-      const byInst = state.by === 'institution';
-      institutions.hidden = !byInst;
-      for (const x of [filterToggle, filters]) x.hidden = byInst;
-      if (byInst) { search.hidden = true; combo.el.hidden = true; }
-      for (const [id, b] of instButtons) b.setAttribute('aria-pressed', String(state.item === id));
       if (document.activeElement !== input && timer === null && input.value !== state.q) input.value = state.q;
       for (const s of selects) if (s.input.value !== state[s.key]) s.input.value = state[s.key];
     },

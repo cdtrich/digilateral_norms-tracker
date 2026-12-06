@@ -84,7 +84,7 @@ test('derive: panel modes, chips, announcement', () => {
   assert.equal(derive(m, S({ by: 'topic' })).panel, null);
 
   const job = derive(m, S({ by: 'job', job: 'Diplomat' }));
-  assert.equal(job.announce, '93 links match the filters across 7 norms, 63 of them through a secondary topic or job.');
+  assert.equal(job.announce, '93 links match the filters across 7 norms, 63 of them through a secondary topic, job or institution.');
   assert.equal(derive(m, S({ by: 'topic', q: 'zzzz' })).announce, 'No links match “zzzz”.');
 });
 

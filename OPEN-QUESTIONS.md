@@ -43,3 +43,12 @@
 27. **Golden values vs nightly data.** The unit tests check golden values against `data/`. Once the nightly job changes the data, those tests break on the next code push, while CLAUDE.md says data updates need no code change. Proposal for step 5: golden tests run against `tests/fixtures/v2/`; tests on `data/` check only consistency (counts on the page = counts in the CSVs).
 28. **Failure emails.** GitHub sends failure notices for scheduled runs to the person who last changed the cron line of the workflow, if their notification settings (Settings > Notifications > Actions) allow it. Check that this is cd_trich after merging. Also check that branch protection on `main` (if any) lets `github-actions[bot]` push.
 29. **Three v1 items are not in the v2 data:** Council of the EU with HWPCI, PSC and RELEX; Court of Justice of the European Union; European Court of Human Rights. Listed for the client in `Claude/DATA_V2_CHECK.md` section 3, with the other v1 differences and the institution mappings (section 2).
+
+## Raised with the page changes (2026-12-06)
+
+30. **Make the v2 columns required** (`full_text`, `institution_primary`, `institution_secondary`) once the v2 data is live in `data/`: move them from `OPTIONAL_COLUMNS` to `REQUIRED_COLUMNS` in `src/data/load.js` and drop the “no institution columns yet” note.
+31. **Topic in view 2:** “clicking a topic tile highlights its card and dims the others” is implemented as a lens in both views, so view 2 no longer regroups by norm when a topic is chosen (it still adapts to items, search, norm and type). Intended, or should view 2 keep its adaptive topic behaviour (and the highlight apply to view 1 only)?
+32. **European Commission:** no tile and no dropdown entry, so its 145 links can only be seen through a search for the item “European Commission” or as other institutions’ secondary links. Fine, or should the dropdown offer it?
+33. **Tile counts:** each tile shows “primary · primary or secondary” (as the job chips did). Keep, or drop the counts like on the cards?
+34. **“Not specified” as a seventh job tile** (dashed, with its note). Keep, or show only the six categories?
+35. **New microcopy to review** (`copy.json`): `tiles` (headings, count explanations, accessible label), `institutions.notListed`, `controls.institutionsHelper`, `blockTitle.choose` (“Highlight this topic”), the institution card labels and `countLine.splitInstitution`, and the methodology field and section on institutions.

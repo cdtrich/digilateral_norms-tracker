@@ -1,7 +1,7 @@
 // Norm pop-up (REVISIONS v2): the full norm title and text, opened from a norm title on the grid.
 // Non-modal dialog next to its trigger; Escape, the close button or a click outside closes it and focus
-// returns to the trigger. The norm text comes from an optional `text` column in norms.csv; until the data
-// has one, a visible placeholder says so (nothing is typed in here).
+// returns to the trigger. The norm text is the `full_text` column of norms.csv (the "Norms" tab of the
+// sheet); data without it (v1) shows a visible placeholder (nothing is typed in here).
 import { h, fmt, normTag, setChildren } from './dom.js';
 
 const MARGIN = 12;
@@ -28,7 +28,7 @@ export function createNormPopover(ctx) {
   function render() {
     const norm = model.normById.get(normId);
     if (!norm) return;
-    const text = typeof norm.text === 'string' ? norm.text.trim() : '';
+    const text = typeof norm.full_text === 'string' ? norm.full_text.trim() : '';
     const filtered = store.get().norm === normId;
     setChildren(el,
       h('div', { class: 'norm-pop__head' },

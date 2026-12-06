@@ -189,6 +189,19 @@ export function createDotGrid(ctx) {
       for (const [id, c] of shown) if (cards.get(id) === c) updateCard(c, { status: view.statusById.get(id), criteria: view.criteria, showItem: !view.criteria.item, selected: id === ctx.ui.selectedLink }, copy);
     }
     for (const [id, d] of shown) if (dots.get(id) === d) updateDot(d, dotView(d._link, view, ctx.ui.selectedLink, copy));
+    markTopicBlocks(view);
+  }
+
+  /** A chosen topic highlights its block and dims the others (INSTRUCTIONS v2); the title says which. */
+  function markTopicBlocks(view) {
+    const topic = view.layout.groupBy === 'topic' ? view.criteria.topic : '';
+    for (const b of el.querySelectorAll('section.block')) {
+      const value = b.dataset.gkey.slice('topic:'.length);
+      b.classList.toggle('block--current', topic !== '' && value === topic);
+      b.classList.toggle('block--dimmed', topic !== '' && value !== topic);
+      const btn = b.querySelector('.block__title-btn');
+      if (btn) btn.setAttribute('aria-current', topic !== '' && value === topic ? 'true' : 'false');
+    }
   }
 
   /** BUILD_SPEC 10: keep focus on the same dot or card; if it left, its group; if that left, the grid heading. */

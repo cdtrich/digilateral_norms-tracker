@@ -1,6 +1,7 @@
 // View 2 card mode (BUILD_SPEC 5.7): one card per link when few links are visible.
 import { h, fmt, typeBadge, setChildren } from './dom.js';
 import { matchLevel, STATUS } from '../logic/match.js';
+import { shortInstitution } from '../logic/view.js';
 
 /** Card label for a link’s status: “Primary topic match” etc.; '' when no topic or job is chosen. */
 export function cardLabel(link, criteria, copy) {
@@ -8,6 +9,7 @@ export function cardLabel(link, criteria, copy) {
   if (!m) return '';
   const t = copy.cards;
   if (m.via === 'topic') return m.level === 'secondary' ? t.secondaryTopic : t.primaryTopic;
+  if (m.via === 'institution') return m.level === 'secondary' ? t.secondaryInstitution : t.primaryInstitution;
   return m.level === 'secondary' ? t.secondaryJob : t.primaryJob;
 }
 
@@ -46,10 +48,12 @@ export function updateCard(el, { status, criteria, showItem, selected }, copy) {
       label ? h('span', {}, label) : h('span', { class: 'visually-hidden' }, statusWord)),
     showItem ? h('p', { class: 'card__item' }, typeBadge(e.type), ' ', h('strong', {}, e.name ?? link.entity_id)) : null,
     h('p', { class: 'card__text' }, link.operationalization),
-    h('ul', { class: 'card__chips', 'aria-label': 'Topic and job' },
+    h('ul', { class: 'card__chips', 'aria-label': t.chipsLabel },
       chip(fmt(t.topic, { v: link.topic_primary })),
       link.topic_secondary ? chip(fmt(t.also, { v: link.topic_secondary }), true) : null,
       chip(fmt(t.job, { v: link.job_primary })),
-      link.job_secondary ? chip(fmt(t.also, { v: link.job_secondary }), true) : null),
+      link.job_secondary ? chip(fmt(t.also, { v: link.job_secondary }), true) : null,
+      link.institution_primary ? chip(fmt(t.institution, { v: shortInstitution(link.institution_primary) })) : null,
+      link.institution_secondary ? chip(fmt(t.also, { v: shortInstitution(link.institution_secondary) }), true) : null),
   );
 }

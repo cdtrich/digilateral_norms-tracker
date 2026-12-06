@@ -8,7 +8,7 @@ import { createHeader } from './header.js';
 import { createLeftPanel } from './left-panel.js';
 import { createDotGrid } from './dot-grid.js';
 import { renderBlockFocus } from './block-focus.js';
-import { createJobPicker } from './job-picker.js';
+import { createTileRow } from './tile-row.js';
 import { renderMatrix } from './matrix.js';
 import { createPanel } from './detail-panel.js';
 import { renderMobileList, renderMobileAdaptive } from './mobile-list.js';
@@ -47,15 +47,9 @@ export function mountApp({ root, model, copy }) {
       pendingFocus = 'panel';
       store.set({ item: entityId });
     },
-    /** Institution list: choosing lights up its links; focus stays on the list (Escape returns to it). */
-    chooseInstitution(entityId, trigger) {
-      lastTrigger = trigger ?? document.activeElement;
-      ui.selectedLink = null;
-      store.set({ item: entityId });
-    },
     openNorm(normId, trigger) { normPop.open(normId, trigger); },
-    /** View 2 topic block title: choose that topic (the grid's focus handling keeps focus in place). */
-    chooseTopic(topic) { store.set({ topic }); },
+    /** View 2 topic block title: choose that topic, as its tile does (focus stays on the title). */
+    chooseTopic(topic) { store.set({ topic: store.get().topic === topic ? '' : topic }); },
     closePanel() {
       const s = store.get();
       pendingFocus = 'trigger';
@@ -89,7 +83,7 @@ export function mountApp({ root, model, copy }) {
   const header = createHeader(ctx);
   const left = createLeftPanel(ctx);
   const grid = createDotGrid(ctx);
-  const jobPicker = createJobPicker(ctx);
+  const tileRow = createTileRow(ctx);
   const panel = createPanel(ctx);
   const methodology = createMethodology(ctx);
   const normPop = createNormPopover(ctx);
@@ -113,7 +107,7 @@ export function mountApp({ root, model, copy }) {
   const matrixHost = h('div', { class: 'matrix-host' });
   const main = h('main', { class: 'main', id: 'main' },
     h('h1', { class: 'visually-hidden' }, `${copy.title}: ${copy.tabs.explore}`),
-    legendBar, hint, topbar, countEl, jobPicker.el, viewHost, matrixHost);
+    legendBar, tileRow.el, hint, topbar, countEl, viewHost, matrixHost);
   const live = h('div', { class: 'visually-hidden', 'aria-live': 'polite', role: 'status' });
   const explore = h('div', { class: 'layout' }, left.el, main, panel.el);
 
@@ -158,17 +152,16 @@ export function mountApp({ root, model, copy }) {
     left.update(s, v);
     panel.update(s, v);
     explore.classList.toggle('has-panel', !panel.el.hidden);
-    const waiting = v.opening || v.awaiting; // S0, or exploring by institution with none chosen
+    const waiting = v.opening; // S0: nothing chosen yet
     explore.classList.toggle('is-opening', waiting);
     legend1.hidden = v2;
     legend2.el.hidden = !v2;
     legend2.update(s, v);
 
     hint.hidden = !waiting;
-    hintText.textContent = ` ${v.awaiting ? copy.institutions.hint : copy.opening.hint}`;
+    hintText.textContent = ` ${copy.opening.hint}`;
     topbar.hidden = waiting;
-    jobPicker.el.hidden = v.opening || s.by !== 'job';
-    jobPicker.update(s);
+    tileRow.update(s, v);
     crumbs.hidden = v2;
     if (!v2) renderCrumbs(s);
     countEl.hidden = !v2 || waiting;

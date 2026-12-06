@@ -62,7 +62,7 @@ test('S2 job lens: chips, full vs ring, matrix by job', async ({ page }) => {
   await ready(page);
   await page.getByRole('button', { name: /Start from job categories/ }).click();
   await expect(page.getByRole('heading', { name: 'Norms by job category' })).toBeVisible();
-  const diplomat = page.locator('.job-chip', { hasText: 'Diplomat' });
+  const diplomat = page.locator('.tile-row--job .tile', { hasText: 'Diplomat' });
   await expect(diplomat).toContainText('30 · 93');
   await diplomat.click();
   await expect(diplomat).toHaveAttribute('aria-pressed', 'true');
@@ -225,31 +225,17 @@ test('matrix on the landing view only: a cell sets norm and topic and the matrix
   await expect(page.locator('.matrix')).toHaveCount(0);
 });
 
-test('explore by institution (view 1): list of institutions, grid waits, then a lens on the topic grid', async ({ page }) => {
+test('explore by institution (view 1) with the v1 data: note instead of tiles, grid shown, filters stay', async ({ page }) => {
   await page.goto('./?view=1');
   await ready(page);
   await page.getByRole('button', { name: /How is it relevant to my institution/ }).click();
   await expect(page).toHaveURL(/\?view=1&by=institution$/);
-  const list = page.locator('.inst-btn');
-  await expect(list).toHaveCount(15);
-  await expect(page.locator('.institutions')).toContainText('Only institutions coded in the report appear.');
-  await expect(page.locator('.view-host')).toHaveAttribute('aria-hidden', '');
-  await expect(page.locator('.matrix')).toHaveCount(0);
-  await expect(page.locator('#f-norm')).toBeHidden();
-  await expectNoSeriousAxe(page, 'institution waiting');
-
-  const enisa = list.filter({ hasText: 'European Union Agency for Cybersecurity (ENISA)' });
-  await expect(enisa).toContainText('18 links');
-  await enisa.click();
-  await expect(enisa).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.tile-row--institution')).toContainText('The current data has no institution columns yet.');
   await expect(page.locator('.view-host')).not.toHaveAttribute('aria-hidden', '');
+  await expect(page.locator('.matrix')).toHaveCount(0);
+  await expect(page.locator('#f-norm')).toBeVisible();
   await expect(page.locator('button.dot')).toHaveCount(196);
-  await expect(page.locator('button.dot[data-status="full"]')).toHaveCount(18);
-  await expect(page.locator('#panel-title')).toHaveText('European Union Agency for Cybersecurity (ENISA)');
-  await expectNoSeriousAxe(page, 'institution chosen');
-  await page.keyboard.press('Escape');
-  await expect(page).not.toHaveURL(/item=/);
-  await expect(enisa).toBeFocused();
+  await expectNoSeriousAxe(page, 'institution, v1 data');
 });
 
 test('legend across the top, footer link, norm pop-up with the full title', async ({ page }) => {
@@ -314,6 +300,7 @@ test('Methodology: placeholders, computed counts, downloads', async ({ page, req
   await expect(page.locator('#version')).toContainText('Version 1.0 · 16 Nov 2026 · Dr Patryk Pawlak | Digilateral');
   await expect(page.locator('.draft-banner')).toBeVisible();
   await expect(page.locator('body')).not.toContainText('[?]');
+  await expect(page.locator('#institutions')).toContainText('are not listed as institutions');
   for (const href of await page.locator('.downloads a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))) {
     expect((await request.get(href)).status(), href).toBe(200);
   }

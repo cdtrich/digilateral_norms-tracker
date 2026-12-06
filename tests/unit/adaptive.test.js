@@ -228,16 +228,21 @@ test('derive (view 2): item chip, announcement, count line', () => {
   assert.equal(v.dimmed, false);
   assert.deepEqual(v.chips.map((c) => c.label), ['Item: EEAS', 'Topic: Stability & security']);
   assert.equal(v.announce, '8 of 196 links match: item EEAS, topic Stability and security.');
+  // A chosen topic is a lens (INSTRUCTIONS v2): every link stays in its topic block.
   const line = countLine(v, copy);
   assert.equal(line.heading, '8 of 196 links');
-  assert.match(line.text, /^6 with this primary topic, 2 through a secondary topic \(rings\)\./);
-  assert.match(line.text, /Twelve links or fewer/);
+  assert.match(line.text, /All 196 links stay in their topic blocks/);
+  assert.equal(v.layout.fixed, true);
 
   const all = countLine(derive(m, S({})), copy);
   assert.equal(all.heading, '196 links');
   const topic = countLine(derive(m, S({ topic: STAB })), copy);
   assert.equal(topic.heading, '95 of 196 links');
-  assert.match(topic.text, /^30 with this primary topic, 65 through a secondary topic/);
+  assert.match(topic.text, /All 196 links stay in their topic blocks/);
+  // Without a topic, an item still narrows the view (adaptive cards).
+  const item = derive(m, S({ item: EEAS }));
+  assert.equal(item.layout.fixed, false);
+  assert.match(countLine(item, copy).text, /Twelve links or fewer/);
   assert.equal(derive(m, S({ norm: 'K', topic: STAB })).announce, 'No links match: norm K, topic Stability and security.');
   const non = countLine(derive(m, S({ topic: STAB, non: true })), copy);
   assert.equal(non.heading, '95 of 196 links');

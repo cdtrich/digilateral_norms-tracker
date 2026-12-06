@@ -3,7 +3,10 @@
 export const STATUS = Object.freeze({ DEFAULT: 'default', FULL: 'full', PARTIAL: 'partial', NONE: 'none' });
 
 /** All criteria. `item` (a chosen entity) is a criterion in view 2; view 1 treats it as a selection only. */
-export const CRITERIA = Object.freeze(['q', 'item', 'norm', 'orientation', 'type', 'topic', 'job']);
+export const CRITERIA = Object.freeze(['q', 'item', 'norm', 'orientation', 'type', 'topic', 'job', 'institution']);
+
+/** Criteria with a primary and a secondary level on each link (`<key>_primary`, `<key>_secondary`). */
+export const LEVELLED = Object.freeze(['topic', 'job', 'institution']);
 
 const isSet = (v) => typeof v === 'string' && v.trim() !== '';
 
@@ -14,7 +17,7 @@ export function activeCriteria(criteria = {}) {
 
 /**
  * Build a status function for the given criteria.
- * @param {object} criteria  { q, item, norm, orientation, type, topic, job } (any subset)
+ * @param {object} criteria  { q, item, norm, orientation, type, topic, job, institution } (any subset)
  * @param {{ searchMatches?: Iterable<string>, includeSecondary?: boolean }} ctx
  *   searchMatches: entity_ids matched by the search (search.js `matches`).
  *   includeSecondary (default true): when false, a link that would be `partial` is `none` (5.2).
@@ -34,7 +37,7 @@ export function createMatcher(criteria = {}, { searchMatches = [], includeSecond
     if (isSet(c.q) && !searchSet.has(link.entity_id)) return STATUS.NONE;
 
     let secondary = false;
-    for (const key of ['topic', 'job']) {
+    for (const key of LEVELLED) {
       if (!isSet(c[key])) continue;
       if (link[`${key}_primary`] === c[key]) continue;
       if (link[`${key}_secondary`] === c[key]) secondary = true;
@@ -59,15 +62,14 @@ export function statusOfLinks(links, matcher) {
 
 /**
  * Why a matching link matches, for card labels (5.7): through the primary or the secondary value of
- * the topic or job criterion. null when neither topic nor job is active.
- * @returns {{ level: 'primary' | 'secondary', via: 'topic' | 'job' } | null}
+ * the topic, job or institution criterion. null when none of them is active.
+ * @returns {{ level: 'primary' | 'secondary', via: 'topic' | 'job' | 'institution' } | null}
  */
 export function matchLevel(link, criteria = {}) {
-  for (const key of ['topic', 'job']) {
+  for (const key of LEVELLED) {
     if (isSet(criteria[key]) && link[`${key}_primary`] !== criteria[key] && link[`${key}_secondary`] === criteria[key])
       return { level: 'secondary', via: key };
   }
-  if (isSet(criteria.topic)) return { level: 'primary', via: 'topic' };
-  if (isSet(criteria.job)) return { level: 'primary', via: 'job' };
-  return null;
+  const first = LEVELLED.find((k) => isSet(criteria[k]));
+  return first ? { level: 'primary', via: first } : null;
 }

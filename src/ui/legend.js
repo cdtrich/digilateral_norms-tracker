@@ -41,8 +41,7 @@ export function createLegendV2(copy) {
       rows.none.hidden = !((state.non || view.lens) && view.active);
       // In the job or institution lens the pale dots are not the checkbox’s doing.
       noneText.textContent = view.lens && !state.non ? v.noneLens : v.none;
-      // An item has no secondary level: rings only occur for topic and job matches.
-      rows.partial.hidden = !state.sec || state.by === 'institution';
+      rows.partial.hidden = !state.sec;
     },
   };
 }

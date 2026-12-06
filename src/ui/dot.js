@@ -1,6 +1,6 @@
 // One dot = one link. Shared by the dot grid, block focus and item rows.
 import { h, orientationWord } from './dom.js';
-import { shortTopic, shortJob, statusText } from '../logic/view.js';
+import { shortTopic, shortJob, shortInstitution, statusText } from '../logic/view.js';
 
 /** Full accessible label for a link’s dot; `note` is the state line (also the tooltip’s last line). */
 export function dotLabel(link, note) {
@@ -13,6 +13,8 @@ export function dotLabel(link, note) {
     `Topic: ${shortTopic(link.topic_primary)}${link.topic_secondary ? `, also ${shortTopic(link.topic_secondary)}` : ''}`,
     `Job: ${shortJob(link.job_primary)}${link.job_secondary ? `, also ${shortJob(link.job_secondary)}` : ''}`,
   ];
+  if (link.institution_primary)
+    parts.push(`Institution: ${shortInstitution(link.institution_primary)}${link.institution_secondary ? `, also ${shortInstitution(link.institution_secondary)}` : ''}`);
   if (note) parts.push(note);
   return parts.join('. ') + '.';
 }

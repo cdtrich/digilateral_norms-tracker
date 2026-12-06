@@ -40,8 +40,23 @@ export const JOB_NOT_SPECIFIED = 'Not specified';
 /** Entity types; also the dot order inside a norm group (BUILD_SPEC 5.4). */
 export const TYPES = Object.freeze(['Legislation', 'Policies', 'Institutions', 'Partnerships']);
 
-/** The entity type listed under “How is it relevant to my institution?”. */
-export const INSTITUTION_TYPE = 'Institutions';
+/**
+ * Institutions (links.csv institution_primary / institution_secondary) in tile order, with short labels and
+ * full names. `tile: false`: a valid value that gets no tile and no dropdown entry. The European Commission
+ * takes part in every stage (like the Council, Parliament and Court of Justice, which are not in the data),
+ * so a note explains it instead (INSTRUCTIONS v2). A value in the data without an entry here fails validation.
+ */
+export const INSTITUTIONS = Object.freeze([
+  { value: 'CERT-EU', short: 'CERT-EU', name: 'Cybersecurity Service for the Union institutions, bodies, offices and agencies (CERT-EU)' },
+  { value: 'EDA', short: 'EDA', name: 'European Defence Agency (EDA)' },
+  { value: 'EDPS', short: 'EDPS', name: 'European Data Protection Supervisor (EDPS)' },
+  { value: 'EEAS', short: 'EEAS', name: 'European External Action Service (EEAS)' },
+  { value: 'ENISA', short: 'ENISA', name: 'European Union Agency for Cybersecurity (ENISA)' },
+  { value: 'eu-LISA', short: 'eu-LISA', name: 'European Union Agency for the Operational Management of Large-Scale IT Systems in the Area of Freedom, Security and Justice (eu-LISA)' },
+  { value: 'Eurojust', short: 'Eurojust', name: 'European Union Agency for Criminal Justice Cooperation (Eurojust)' },
+  { value: 'Europol', short: 'Europol', name: 'European Union Agency for Law Enforcement Cooperation (Europol)' },
+  { value: 'European Commission', short: 'Commission', name: 'European Commission', tile: false },
+]);
 
 /** Footer link to the publisher. */
 export const PUBLISHER_URL = 'https://digilateral.eu';

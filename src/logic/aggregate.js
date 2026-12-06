@@ -151,7 +151,15 @@ export function fillTokens(text, facts) {
   return text.replace(/\{(\w+)\}/g, (_, k) => (k in facts ? facts[k] : '[?]'));
 }
 
-/** Per job: links at primary level, and at primary or secondary level (JobPicker chips). */
+/** Per value of a levelled field (topic, job, institution): links at primary level, and at either level (tiles). */
+export function lensCounts(links, values, field) {
+  return new Map(values.map((v) => [v, {
+    primary: links.filter((l) => l[`${field}_primary`] === v).length,
+    withSecondary: links.filter((l) => l[`${field}_primary`] === v || l[`${field}_secondary`] === v).length,
+  }]));
+}
+
+/** Per job: links at primary level, and at primary or secondary level. */
 export function jobLensCounts(links, jobs) {
   return new Map(
     jobs.map((j) => [

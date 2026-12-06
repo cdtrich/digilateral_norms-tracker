@@ -41,8 +41,8 @@
     "institution": "Institution",
     "searchLabel": "Search items or institutions",
     "searchPlaceholder": "e.g. NIS2, ENISA",
-    "commissionHelper": "The European Commission is not coded per norm.",
-    "commissionHelperLink": "Why?",
+    "institutionsHelper": "Council, Parliament, Court of Justice and Commission are not listed as institutions.",
+    "institutionsHelperLink": "Why?",
     "norm": "Norm",
     "allNorms": "All norms",
     "normType": "Norm type",
@@ -55,6 +55,8 @@
     "allTopics": "All topics",
     "jobLabel": "Job category",
     "allJobs": "All jobs",
+    "institutionLabel": "Institution",
+    "allInstitutions": "All institutions",
     "typeLabel": "Type",
     "allTypes": "All types",
     "filterToggle": "Filter",
@@ -69,20 +71,17 @@
     "showNonMatching": "Show non-matching dots"
   },
   "institutions": {
-    "heading": "Choose an institution",
-    "note": "Only institutions coded in the report appear.",
-    "hint": "Choose an institution on the left to see its links to the norms.",
-    "linksSuffix": "{n} {linksNoun}"
+    "notListed": "The Council of the EU, the European Parliament, the Court of Justice of the EU and the European Commission are not listed as institutions. They take part in every stage, from legislation to oversight, so listing them per norm would say little."
   },
   "normPopup": {
     "open": "Show the full text of Norm {id}",
     "close": "Close",
-    "text": "[Full norm text: not in the data yet. To confirm where it comes from (for example a text column in the norms data).]",
+    "text": "[Full norm text: not in this data. It comes from the “full_text” column of the norms data.]",
     "filter": "Show only Norm {id}",
     "unfilter": "Show all norms"
   },
   "blockTitle": {
-    "choose": "{topic}. Show only this topic"
+    "choose": "{topic}. Highlight this topic"
   },
   "footer": {
     "linkText": "digilateral.eu"
@@ -90,7 +89,7 @@
   "legend": {
     "default": "Link (no search or filter)",
     "full": "Matches search or filters",
-    "partial": "Matches through a secondary topic or job",
+    "partial": "Matches through a secondary topic, job or institution",
     "none": "No match, or not the selected item",
     "do": "Norm asks states to act",
     "dont": "Norm asks states to refrain",
@@ -115,10 +114,7 @@
     "focusEmpty": "No links in this view."
   },
   "jobPicker": {
-    "heading": "Choose a job category",
-    "explain": "Counts: links where it is the main job category · links where it is the main or secondary one.",
-    "notSpecifiedNote": "No job category in the source ({notSpecifiedNorms}).",
-    "clear": "Show all jobs"
+    "notSpecifiedNote": "No job category in the source ({notSpecifiedNorms})."
   },
   "matrix": {
     "headingTopic": "Norms by topic",
@@ -209,6 +205,10 @@
           [
             "job (primary, secondary)",
             "The professional group the link matters most for: {jobsSpecified} categories, or “Not specified”."
+          ],
+          [
+            "institution (primary, secondary)",
+            "The EU institutions, bodies and agencies involved in the link, first and second. The European Commission is coded but has no tile (see “Institutions not listed”)."
           ]
         ]
       },
@@ -256,6 +256,15 @@
           "The report does not name the European Commission or its individual Directorates-General per norm, because they have a stake in every norm. The tracker follows this. The Commission appears in {commissionLinksWord} {commissionLinkNoun} only, in {commissionNorms} (coordination of security risk assessments for critical ICT supply chains). A search for “Commission” also returns {commissionOthersWord} legal acts and guidance documents that carry the word in their title. The search page explains this whenever the term is used."
         ],
         "confirm": "the wording of the explanation, and whether the single Commission link should stay."
+      },
+      {
+        "id": "institutions",
+        "nav": "Institutions not listed",
+        "heading": "Institutions not listed",
+        "paragraphs": [
+          "The Council of the EU, the European Parliament, the Court of Justice of the EU and the European Commission are not listed as institutions. They take part in every stage, from legislation to oversight, so listing them per norm would say little."
+        ],
+        "confirm": "the wording of this note, and whether the European Commission should stay out of the institution tiles and the institution filter."
       },
       {
         "id": "preparation",
@@ -306,7 +315,7 @@
   },
   "legendV2": {
     "full": "Matches your selection",
-    "partial": "Matches only via a secondary topic or job",
+    "partial": "Matches only via a secondary topic, job or institution",
     "default": "No filter applied",
     "none": "No match (shown because “Show non-matching dots” is on)",
     "noneLens": "Does not match your selection"
@@ -328,13 +337,15 @@
         "search": "Grouped by norm, because the search picks the items.",
         "topic": "Dots regroup by norm because the topic is already chosen.",
         "job": "Dots regroup by norm because the job category is already chosen.",
-        "default": "Grouped by norm."
+        "default": "Grouped by norm.",
+        "institution": "Dots regroup by norm because the institution is already chosen."
       },
       "type": {
         "item": "Grouped by type, because the item and the norm are already chosen.",
         "search": "Grouped by type, because the search and the norm are already chosen.",
         "job": "Grouped by type, because the job category and the norm are already chosen.",
-        "default": "Grouped by type, because the topic and the norm are already chosen."
+        "default": "Grouped by type, because the topic and the norm are already chosen.",
+        "institution": "Grouped by type, because the institution and the norm are already chosen."
       },
       "all": {
         "default": "Topic, norm and type are all chosen, so the links form one group."
@@ -345,7 +356,8 @@
       "item": "Group headers read “this item’s links of all links in the group”.",
       "search": "Group headers read “these items’ links of all links in the group”.",
       "default": "Group headers read “links shown of all links in the group”."
-    }
+    },
+    "splitInstitution": "{p} with this as first institution, {s} through the second institution (rings)."
   },
   "cards": {
     "primaryTopic": "Primary topic match",
@@ -356,6 +368,27 @@
     "topic": "Topic: {v}",
     "also": "Also: {v}",
     "job": "Job: {v}",
-    "groupAll": "All chosen links"
+    "groupAll": "All chosen links",
+    "primaryInstitution": "Primary institution match",
+    "secondaryInstitution": "Secondary institution match",
+    "institution": "Institution: {v}",
+    "chipsLabel": "Topic, job and institution"
+  },
+  "tiles": {
+    "label": "{name}: {p} {linksNoun} at primary level, {s} at primary or secondary level",
+    "topic": {
+      "heading": "Choose a topic",
+      "explain": "Counts: links with this primary topic · with this primary or secondary topic. The chosen topic’s block is highlighted."
+    },
+    "job": {
+      "heading": "Choose a job category",
+      "explain": "Counts: links where it is the main job category · links where it is the main or secondary one."
+    },
+    "institution": {
+      "heading": "Choose an institution",
+      "explain": "Counts: links where it is the first institution · links where it is the first or second one.",
+      "note": "The Council of the EU, the European Parliament, the Court of Justice of the EU and the European Commission are not listed as institutions. They take part in every stage, from legislation to oversight, so listing them per norm would say little.",
+      "noData": "The current data has no institution columns yet. Institutions appear once the updated data is published."
+    }
   }
 }

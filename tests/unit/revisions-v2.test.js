@@ -1,88 +1,189 @@
-// REVISIONS v2: explore by institution, job and institution as lenses on the topic grid, matrix on the
-// landing view only. Run against the real data (counts are computed, never typed into the UI).
+// INSTRUCTIONS v2 / hand-off step 5: tile rows, topic / job / institution lenses on the topic grid, matrix on
+// the landing view only, the v2 columns (full_text, institution_*). v1 behaviour runs on data/, everything
+// that needs the v2 columns on the fixture (tests/fixtures/v2). Golden values are independent counts.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseQuery, isAwaitingInstitution, isLens, criteriaOf, DEFAULT_STATE } from '../../src/logic/state.js';
-import { derive, institutionList } from '../../src/logic/view.js';
-import { STATUS } from '../../src/logic/match.js';
-import { INSTITUTION_TYPE } from '../../src/config.js';
-import { loadRealModel } from './helpers.js';
+import { parseQuery, isLens, criteriaOf, DEFAULT_STATE } from '../../src/logic/state.js';
+import { derive, institutionTiles, orderedJobs, countLine } from '../../src/logic/view.js';
+import { STATUS, createMatcher } from '../../src/logic/match.js';
+import { lensCounts } from '../../src/logic/aggregate.js';
+import { validateDataset } from '../../src/data/validate.js';
+import { parseDataset, hasInstitutionColumns } from '../../src/data/load.js';
+import { INSTITUTIONS, TOPICS, JOBS, TYPES, JOB_NOT_SPECIFIED } from '../../src/config.js';
+import { loadRealModel, loadRealRaw, loadFixtureModel, loadFixtureRaw } from './helpers.js';
+import { readFileSync } from 'node:fs';
 
-const m = loadRealModel();
+const copy = JSON.parse(readFileSync(new URL('../../src/content/copy.json', import.meta.url), 'utf8'));
+const m1 = loadRealModel();
+const m2 = loadFixtureModel();
 const S = (patch) => ({ ...DEFAULT_STATE, ...patch });
-const ENISA = 'european-union-agency-for-cybersecurity-enisa';
 const count = (v, status) => [...v.statusById.values()].filter((s) => s === status).length;
+const ENISA = 'european-union-agency-for-cybersecurity-enisa';
+const STAB = 'Stability and security';
 
-test('institution list: every entity of the institution type, by name, with its link count', () => {
-  const list = institutionList(m);
-  const expected = m.entities.filter((e) => e.type === INSTITUTION_TYPE);
-  assert.equal(list.length, expected.length);
-  assert.equal(list.length, 15); // golden (entities.csv)
-  assert.deepEqual(list.map((x) => x.name), [...list.map((x) => x.name)].sort((a, b) => a.localeCompare(b, 'en')));
-  assert.equal(list.find((x) => x.id === ENISA).links, 18);
-  assert.equal(list.reduce((a, x) => a + x.links, 0), 43); // links per type: Institutions 43
+// ── data: v2 columns ───────────────────────────────────────────────────────────────────────────────
+test('fixture passes validation; v1 data (no institution columns) passes too', () => {
+  assert.deepEqual(validateDataset(loadFixtureRaw()), []);
+  assert.deepEqual(validateDataset(loadRealRaw()), []);
+  assert.equal(hasInstitutionColumns(loadFixtureRaw()), true);
+  assert.equal(hasInstitutionColumns(loadRealRaw()), false);
+  assert.equal(m2.hasInstitutions, true);
+  assert.equal(m1.hasInstitutions, false);
+  assert.deepEqual(m1.institutions, []);
 });
 
-test('URL: by=institution is accepted', () => {
-  const { state, ignored } = parseQuery(`?by=institution&item=${ENISA}`, m);
-  assert.deepEqual(ignored, []);
-  assert.equal(state.by, 'institution');
-  assert.equal(state.item, ENISA);
+test('golden (fixture): 192 links, 11 norms, 88 items, 9 institution values, 6 jobs + Not specified', () => {
+  assert.equal(m2.links.length, 192);
+  assert.equal(m2.norms.length, 11);
+  assert.equal(m2.entities.length, 88);
+  assert.deepEqual(m2.institutions, INSTITUTIONS.map((i) => i.value));
+  assert.equal(orderedJobs(m2).filter((j) => j !== JOB_NOT_SPECIFIED).length, 6);
+  assert.ok(orderedJobs(m2).includes('Military'));
+  assert.equal(m2.links.filter((l) => l.job_primary === JOB_NOT_SPECIFIED).length, 7);
+  assert.ok(m2.norms.every((n) => n.full_text.length > 50));
 });
 
-test('awaiting: exploring by institution with none chosen dims the grid; no matrix', () => {
-  const s = S({ by: 'institution' });
-  assert.equal(isAwaitingInstitution(s), true);
-  for (const view of ['1', '2']) {
-    const v = derive(m, { ...s, view });
-    assert.equal(v.awaiting, true);
-    assert.equal(v.opening, false);
-    assert.equal(v.showMatrix, false);
+test('validation: unknown institution fails loudly; a lone institution column is a broken file', () => {
+  const raw = loadFixtureRaw();
+  const csv = readFileSync(new URL('../fixtures/v2/links.csv', import.meta.url), 'utf8');
+  const bad = parseDataset({
+    norms: readFileSync(new URL('../fixtures/v2/norms.csv', import.meta.url), 'utf8'),
+    entities: readFileSync(new URL('../fixtures/v2/entities.csv', import.meta.url), 'utf8'),
+    links: csv.replace(',CERT-EU,', ',Council of the EU,'),
+  });
+  assert.deepEqual(validateDataset({ ...bad, meta: raw.meta }).map((p) => p.code), ['unknown-institution']);
+  const lone = parseDataset({
+    norms: 'norm_id,title,label,orientation\nA,Alpha,Norm A: Alpha,positive\n',
+    entities: 'entity_id,name,short_name,type,aliases\nx,X,,Policies,\n',
+    links: 'link_id,norm_id,operationalization,entity_id,topic_primary,topic_secondary,job_primary,job_secondary,institution_primary\n1,A,Op,x,Stability and security,,Diplomat,,EEAS\n',
+  });
+  assert.ok(validateDataset(lone).some((p) => p.code === 'missing-column'));
+});
+
+// ── institution tiles ──────────────────────────────────────────────────────────────────────────────
+test('institution tiles: 8, in config order, no Commission (and no Council, Parliament, Court of Justice)', () => {
+  const tiles = institutionTiles(m2);
+  assert.equal(tiles.length, 8);
+  assert.deepEqual(tiles, INSTITUTIONS.filter((i) => i.tile !== false).map((i) => i.value));
+  for (const not of ['European Commission', 'Council of the EU', 'European Parliament', 'Court of Justice of the EU']) assert.ok(!tiles.includes(not));
+  assert.deepEqual(institutionTiles(m1), []); // v1 data: no institution columns, no tiles
+});
+
+test('golden (fixture): institution tile counts (primary · primary or secondary)', () => {
+  const c = lensCounts(m2.links, institutionTiles(m2), 'institution');
+  const got = Object.fromEntries([...c].map(([k, v]) => [k, `${v.primary} · ${v.withSecondary}`]));
+  assert.deepEqual(got, {
+    'CERT-EU': '11 · 13', EDA: '5 · 9', EDPS: '2 · 3', EEAS: '40 · 52', ENISA: '26 · 43',
+    'eu-LISA': '1 · 1', Eurojust: '1 · 1', Europol: '5 · 5',
+  });
+});
+
+test('every institution tile lights up exactly its links (both views): filled = first, ring = second', () => {
+  for (const inst of institutionTiles(m2)) {
+    const primary = new Set(m2.links.filter((l) => l.institution_primary === inst).map((l) => l.link_id));
+    const secondary = new Set(m2.links.filter((l) => l.institution_primary !== inst && l.institution_secondary === inst).map((l) => l.link_id));
+    for (const view of ['1', '2']) {
+      const v = derive(m2, S({ view, by: 'institution', institution: inst }));
+      assert.equal(v.layout.fixed, true, `${inst} view ${view}: lens`);
+      assert.equal(v.layout.groups.reduce((a, g) => a + g.n, 0), 192);
+      for (const l of m2.links) {
+        const want = primary.has(l.link_id) ? STATUS.FULL : secondary.has(l.link_id) ? STATUS.PARTIAL : STATUS.NONE;
+        assert.equal(v.statusById.get(l.link_id), want, `${inst} view ${view} link ${l.link_id}`);
+      }
+      assert.deepEqual(v.chips.map((c) => c.key), ['institution']);
+      assert.equal(v.showMatrix, false);
+    }
+    // without secondary matches, rings drop out
+    assert.equal(count(derive(m2, S({ by: 'institution', institution: inst, sec: false })), STATUS.PARTIAL), 0);
   }
-  assert.equal(isAwaitingInstitution(S({ by: 'institution', item: ENISA })), false);
 });
 
-test('institution chosen: a lens on the topic grid in both views (all links stay, its links yellow)', () => {
-  for (const view of ['1', '2']) {
-    const v = derive(m, S({ view, by: 'institution', item: ENISA }));
-    assert.equal(criteriaOf(S({ view, by: 'institution', item: ENISA })).item, ENISA);
-    assert.equal(v.layout.groupBy, 'topic');
-    assert.equal(v.layout.groups.reduce((a, g) => a + g.n, 0), 196);
-    assert.equal(count(v, STATUS.FULL), 18);
-    assert.equal(count(v, STATUS.NONE), 178);
-    assert.equal(v.dimmed, false); // yellow = matches; not the view 1 dim-the-rest selection
-    assert.deepEqual(v.chips.map((c) => c.key), ['item']);
-    assert.equal(v.showMatrix, false);
+test('every job tile lights up exactly its links (fixture, incl. Military and Not specified)', () => {
+  for (const job of orderedJobs(m2)) {
+    const v = derive(m2, S({ by: 'job', job }));
+    const p = m2.links.filter((l) => l.job_primary === job).length;
+    const s = m2.links.filter((l) => l.job_primary !== job && l.job_secondary === job).length;
+    assert.equal(count(v, STATUS.FULL), p, job);
+    assert.equal(count(v, STATUS.PARTIAL), s, job);
+    assert.equal(v.layout.fixed, true);
   }
+  assert.equal(count(derive(m2, S({ by: 'job', job: 'Military' })), STATUS.FULL), 8);
+  assert.equal(count(derive(m2, S({ by: 'job', job: 'Military' })), STATUS.PARTIAL), 8);
 });
 
-test('job chosen in view 2: lens on the topic grid, not regrouped by norm', () => {
-  const v = derive(m, S({ by: 'job', job: 'Diplomat' }));
-  assert.equal(isLens(S({ by: 'job' })), true);
-  assert.equal(v.lens, true);
-  assert.equal(v.layout.fixed, true);
-  assert.equal(v.layout.groupBy, 'topic');
-  assert.equal(v.layout.groups.reduce((a, g) => a + g.n, 0), 196);
-  assert.equal(count(v, STATUS.FULL), 30);
-  assert.equal(count(v, STATUS.PARTIAL), 63);
+test('URL: institution is a criterion; unknown institutions are ignored and logged', () => {
+  const ok = parseQuery('?by=institution&institution=ENISA', m2);
+  assert.deepEqual(ok.ignored, []);
+  assert.equal(ok.state.institution, 'ENISA');
+  const bad = parseQuery('?institution=Council%20of%20the%20EU', m2);
+  assert.equal(bad.ignored[0].key, 'institution');
+  assert.equal(criteriaOf(S({ institution: 'EEAS' })).institution, 'EEAS');
 });
 
-test('topic exploration in view 2 stays adaptive (dots leave, regroup by norm)', () => {
-  const v = derive(m, S({ by: 'topic', topic: 'Stability and security' }));
-  assert.equal(v.lens, false);
-  assert.equal(v.layout.groupBy, 'norm');
-  assert.equal(v.layout.visible, 95);
+test('institution and item together: an item is no longer the institution path', () => {
+  const v = derive(m2, S({ view: '1', by: 'institution', item: ENISA }));
+  assert.equal(v.dimmed, true); // view 1 selection dims the rest, as on the other paths
+  assert.equal(criteriaOf(S({ view: '1', by: 'institution', item: ENISA })).item, '');
 });
 
+test('matcher: institution secondary is a ring, and honours includeSecondary', () => {
+  const l = m2.links.find((x) => x.institution_secondary === 'European Commission' && x.institution_primary === 'EEAS');
+  assert.equal(createMatcher({ institution: 'European Commission' })(l), STATUS.PARTIAL);
+  assert.equal(createMatcher({ institution: 'European Commission' }, { includeSecondary: false })(l), STATUS.NONE);
+  assert.equal(createMatcher({ institution: 'EEAS' })(l), STATUS.FULL);
+});
+
+// ── topic path ─────────────────────────────────────────────────────────────────────────────────────
+test('topic chosen: a lens in both views (topic blocks stay, the topic is highlighted)', () => {
+  assert.equal(isLens(S({ by: 'topic' })), false);
+  assert.equal(isLens(S({ by: 'topic', topic: STAB })), true);
+  for (const [m, n] of [[m1, 196], [m2, 192]]) {
+    for (const view of ['1', '2']) {
+      const v = derive(m, S({ view, by: 'topic', topic: STAB }));
+      assert.equal(v.layout.fixed, true);
+      assert.equal(v.layout.groupBy, 'topic');
+      assert.equal(v.layout.groups.reduce((a, g) => a + g.n, 0), n);
+      assert.equal(v.criteria.topic, STAB);
+      // every dot in the chosen block is a primary match
+      const block = v.layout.groups.find((g) => g.value === STAB);
+      assert.ok(block.links.every((l) => v.statusById.get(l.link_id) === STATUS.FULL));
+    }
+  }
+  assert.match(countLine(derive(m1, S({ by: 'topic', topic: STAB })), copy).text, /All 196 links stay in their topic blocks/);
+});
+
+test('no topic chosen: view 2 stays adaptive for items, search, norm and type', () => {
+  assert.equal(derive(m1, S({ by: 'topic', item: ENISA })).layout.fixed, false);
+  assert.equal(derive(m1, S({ by: 'topic', norm: 'K' })).layout.fixed, false);
+});
+
+test('golden (fixture): topic tile counts', () => {
+  const topics = TOPICS.map((t) => t.value);
+  const c = lensCounts(m2.links, topics, 'topic');
+  assert.deepEqual(Object.fromEntries([...c].map(([k, v]) => [k, v.primary])), {
+    'Incident response and management': 50, 'Critical infrastructure': 32, 'Stability and security': 37,
+    'Supply chain security': 22, 'Cybercrime and terrorism': 20, 'Vulnerability disclosure': 18, 'Human rights and privacy': 13,
+  });
+});
+
+// ── landing view and methodology facts ─────────────────────────────────────────────────────────────
 test('matrix only on the landing view: nothing chosen, nothing drilled into', () => {
-  assert.equal(derive(m, S({ by: 'topic' })).showMatrix, true);
-  assert.equal(derive(m, S({ by: 'job' })).showMatrix, true);
-  assert.equal(derive(m, S({ view: '1', by: 'topic' })).showMatrix, true);
-  assert.equal(derive(m, S({})).showMatrix, false); // S0 opening: grid faded, no matrix
-  assert.equal(derive(m, S({ by: 'topic', topic: 'Stability and security' })).showMatrix, false);
-  assert.equal(derive(m, S({ by: 'job', job: 'Diplomat' })).showMatrix, false);
-  assert.equal(derive(m, S({ by: 'topic', item: ENISA })).showMatrix, false);
-  assert.equal(derive(m, S({ by: 'topic', q: 'NIS2' })).showMatrix, false);
-  assert.equal(derive(m, S({ view: '1', by: 'topic', block: 'Stability and security' })).showMatrix, false);
-  assert.equal(derive(m, S({ view: '1', by: 'topic', item: ENISA })).showMatrix, false);
+  assert.equal(derive(m1, S({ by: 'topic' })).showMatrix, true);
+  assert.equal(derive(m1, S({ by: 'job' })).showMatrix, true);
+  assert.equal(derive(m1, S({ view: '1', by: 'topic' })).showMatrix, true);
+  assert.equal(derive(m1, S({})).showMatrix, false); // S0 opening
+  assert.equal(derive(m2, S({ by: 'institution' })).showMatrix, false);
+  assert.equal(derive(m1, S({ by: 'topic', topic: STAB })).showMatrix, false);
+  assert.equal(derive(m1, S({ by: 'job', job: 'Diplomat' })).showMatrix, false);
+  assert.equal(derive(m1, S({ by: 'topic', item: ENISA })).showMatrix, false);
+  assert.equal(derive(m1, S({ by: 'topic', q: 'NIS2' })).showMatrix, false);
+  assert.equal(derive(m1, S({ view: '1', by: 'topic', block: STAB })).showMatrix, false);
 });
+
+test('institution path with nothing chosen: the grid is shown (no waiting state), no matrix', () => {
+  const v = derive(m2, S({ by: 'institution' }));
+  assert.equal(v.opening, false);
+  assert.equal(v.layout.fixed, true);
+  assert.equal(count(v, STATUS.DEFAULT), 192);
+});
+
