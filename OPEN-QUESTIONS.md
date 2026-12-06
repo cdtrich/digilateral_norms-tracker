@@ -29,3 +29,33 @@
 19. **Item chip:** “Item: ENISA” (short name, as the spec says) or the full name (wireframe 5)?
 20. **New microcopy to review** (all in `copy.json`): the count line sentences (`countLine`), card labels and chips (`cards`), the combobox texts (`controls.find*`), the view 2 legend (`legendV2`), and the two checkbox labels.
 21. **Card threshold:** 12 links or fewer become cards (`CARD_THRESHOLD` in `config.js`). Check by eye once the client has tried it.
+
+## Raised with revision list v2 (2026-11-22)
+
+22. **Full norm text for the pop-up.** The data holds only the short norm titles. Where should the full text come from (UN GGE 2015 report wording?), and can it be a `text` column in the norms data (in the Google Sheet once the pipeline is set up)? Until then the pop-up shows a placeholder.
+23. **Matrix “on the landing page”:** implemented as the first view after choosing topic or job, with nothing chosen. At S0 (the opening question) the grid is faded and the matrix stays hidden. Is that the intended reading?
+24. **New microcopy to review:** third opening card (“How is it relevant to my institution?” / “Start from institutions”), “Institution” in Explore by, the institution list heading, note and hint (`institutions`), the norm pop-up texts (`normPopup`), the lens legend line (`legendV2.noneLens`), and the footer link text.
+25. **Clicking a dot of a non-institution in institution mode** chooses that item (the list then shows nothing pressed). Fine, or should dots in institution mode be inert?
+
+## Raised with the data step (2026-12-05)
+
+26. **Sheet link for the Action.** The sheet is not published to the web (`…/pub?output=xlsx` gives 401). The sharing link works: `https://docs.google.com/spreadsheets/d/<id>/export?format=xlsx` downloads the whole workbook (same 15 tabs and 192 rows as `data_v2-1.xlsx`). Use that, or publish to the web and use the `…/d/e/…/pub?output=xlsx` link? Either way it goes in the repository variable `SHEET_XLSX_URL`.
+27. **Golden values vs nightly data.** The unit tests check golden values against `data/`. Once the nightly job changes the data, those tests break on the next code push, while CLAUDE.md says data updates need no code change. Proposal for step 5: golden tests run against `tests/fixtures/v2/`; tests on `data/` check only consistency (counts on the page = counts in the CSVs).
+28. **Failure emails.** GitHub sends failure notices for scheduled runs to the person who last changed the cron line of the workflow, if their notification settings (Settings > Notifications > Actions) allow it. Check that this is cd_trich after merging. Also check that branch protection on `main` (if any) lets `github-actions[bot]` push.
+29. **Three v1 items are not in the v2 data:** Council of the EU with HWPCI, PSC and RELEX; Court of Justice of the European Union; European Court of Human Rights. Listed for the client in `Claude/DATA_V2_CHECK.md` section 3, with the other v1 differences and the institution mappings (section 2).
+
+## Raised with the page changes (2026-12-06)
+
+30. **Make the v2 columns required** (`full_text`, `institution_primary`, `institution_secondary`) once the v2 data is live in `data/`: move them from `OPTIONAL_COLUMNS` to `REQUIRED_COLUMNS` in `src/data/load.js` and drop the “no institution columns yet” note.
+31. **Topic in view 2:** “clicking a topic tile highlights its card and dims the others” is implemented as a lens in both views, so view 2 no longer regroups by norm when a topic is chosen (it still adapts to items, search, norm and type). Intended, or should view 2 keep its adaptive topic behaviour (and the highlight apply to view 1 only)?
+32. **European Commission:** no tile and no dropdown entry, so its 145 links can only be seen through a search for the item “European Commission” or as other institutions’ secondary links. Fine, or should the dropdown offer it?
+33. **Tile counts:** each tile shows “primary · primary or secondary” (as the job chips did). Keep, or drop the counts like on the cards?
+34. **“Not specified” as a seventh job tile** (dashed, with its note). Keep, or show only the six categories?
+35. **New microcopy to review** (`copy.json`): `tiles` (headings, count explanations, accessible label), `institutions.notListed`, `controls.institutionsHelper`, `blockTitle.choose` (“Highlight this topic”), the institution card labels and `countLine.splitInstitution`, and the methodology field and section on institutions.
+
+**Answered 2026-12-06 (see DECISIONS):** 30 (required once v2 is live; still open as a task), 31 (accepted), 32 (Commission in neither the tiles nor the dropdown), 33 (no counts on tiles), 34 (keep “Not specified” tile).
+
+## Raised with step 6 (2026-12-06)
+
+36. **Sheet README tab** still describes `size` and `version` and says the Commission is not listed “for now”. Suggested replacement text is in the step 6 hand-back (the README tab is not read by the pipeline, so this is for the authors only).
+37. **New microcopy to review:** the v2 variants in `copy.json` (`controls.commissionHelper`, `commissionNote`, `tiles.*.explain`, the methodology sections what-it-shows, coding, topics-jobs, types, commission, preparation, download) and `methodology.contents`, `cutoffLabel`, `cutoffPlaceholder`.

@@ -8,7 +8,7 @@ There are two views over the same data and logic: **view 1** (`?view=1`, fixed t
 
 ## Hard rules
 
-1. **Data is read-only.** `data/norms.csv`, `entities.csv`, `links.csv` are the client's dataset and the source of truth. Never edit, merge, "fix", reassign or add rows, and never write to them from scripts. If something looks wrong, record it in `OPEN-QUESTIONS.md` and keep the data as it is. No code that silently repairs data. Misspelled aliases and the like stay as supplied.
+1. **Data is read-only.** `data/norms.csv`, `entities.csv`, `links.csv` are the client's dataset and the source of truth. Never edit, merge, "fix", reassign or add rows by hand or from any other code. The one exception: `data/clean_norms_data.R`, run by the nightly GitHub Action on the client's Google Sheet, writes `data/` (owner, 2026-11-22); every change it makes is logged in `CLEANING_LOG.md`, and nothing is published unless `check-data` passes. If something looks wrong, record it in `OPEN-QUESTIONS.md` and keep the data as it is. No code that silently repairs data (the site, validation and tests never fix anything). Misspelled aliases and the like stay as supplied.
 2. **No invented data.** Counts, labels and mappings come from the data, `src/config.js` or `src/content/copy.json`. Never type a count into the UI. Flag uncertainty instead of guessing.
 3. **Validation fails loudly.** An unknown topic, job, type or broken reference must fail `check-data` and CI and show a visible banner in production. Do not default it away.
 4. **Keep it a plain static site.** No bundler, framework, build step or generated output. Do not add any tool, library or dependency (runtime or dev) without asking me first; if you think one is needed, say why and wait. `node_modules` is for tests only; the site must work with no `npm install`.
@@ -28,6 +28,7 @@ Jet `#333333`, Electric Blue `#0033FF`, White, Sunglow `#FFCC33`; secondary Ligh
 npx serve .          # preview locally (fetch does not work over file://)
 npm test             # unit tests (node:test)
 npm run test:e2e     # Playwright + axe (dev only)
+npm run test:pipeline  # data step tests (R + readxl)
 npm run check-data   # validate data/ (also run in CI)
 ```
 
@@ -37,7 +38,7 @@ If a command here differs from `package.json`, `package.json` wins; fix this sec
 
 - Vanilla JS, ES modules. D3 only as the vendored modules.
 - Matching, search, grouping and totals are pure functions in `src/logic/`; UI code only renders state. Every rule in the spec's section 5 has a unit test, and the golden values (spec 4.5) are tested against the real data.
-- One store (`src/logic/state.js`), mirrored in the URL query string (`view`, `item`, `q`, `topic`, `job`, `norm`, `type`, `sec`, `non`, ...). Unknown values are ignored and logged.
+- One store (`src/logic/state.js`), mirrored in the URL query string (`view`, `item`, `q`, `topic`, `job`, `institution`, `norm`, `type`, `sec`, `non`, ...). Unknown values are ignored and logged.
 - Presentation choices (short labels, order, colors, card threshold, durations) go in `src/config.js`; copy goes in `src/content/copy.json`. Neither is written back to data.
 - Relative paths everywhere, so the site works at any subdomain or path.
 - Data updates need no code change: replace the CSVs, run `check-data`.

@@ -1,6 +1,6 @@
 // Tooltip for dots (hover and keyboard focus). Decorative: the dot’s aria-label carries the same text.
 import { h } from './dom.js';
-import { shortTopic, shortJob } from '../logic/view.js';
+import { shortTopic, shortJob, shortInstitution } from '../logic/view.js';
 
 const MAX_OPS = 160;
 
@@ -21,6 +21,9 @@ export function createTooltip() {
       h('span', { class: 'tooltip__ops' }, ops),
       h('span', { class: 'tooltip__meta' }, `Topic: ${shortTopic(link.topic_primary)}${link.topic_secondary ? ` (also ${shortTopic(link.topic_secondary)})` : ''}`),
       h('span', { class: 'tooltip__meta' }, `Job: ${shortJob(link.job_primary)}${link.job_secondary ? ` (also ${shortJob(link.job_secondary)})` : ''}`),
+      link.institution_primary
+        ? h('span', { class: 'tooltip__meta' }, `Institution: ${shortInstitution(link.institution_primary)}${link.institution_secondary ? ` (also ${shortInstitution(link.institution_secondary)})` : ''}`)
+        : '',
       st ? h('span', { class: 'tooltip__status' }, st) : '',
     );
     el.hidden = false;

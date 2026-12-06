@@ -1,4 +1,4 @@
-// Legend: dot states (filled vs ring), DO / DON’T tags.
+// Legend: dot states (filled vs ring), DO / DON’T tags. Shown as a bar across the top of the main column.
 import { h, normTag } from './dom.js';
 
 export function renderLegend(copy) {
@@ -25,8 +25,9 @@ export function createLegendV2(copy) {
     full: h('li', {}, dot('full'), v.full),
     partial: h('li', {}, dot('partial'), v.partial),
     default: h('li', {}, dot('default'), v.default),
-    none: h('li', {}, dot('none'), v.none),
+    none: h('li', {}, dot('none'), h('span', {}, v.none)),
   };
+  const noneText = rows.none.lastChild;
   const el = h('div', { class: 'legend' },
     h('h2', { class: 'visually-hidden' }, 'Legend'),
     h('ul', {}, rows.full, rows.partial, rows.default, rows.none,
@@ -37,7 +38,9 @@ export function createLegendV2(copy) {
     el,
     update(state, view) {
       rows.default.hidden = view.active;
-      rows.none.hidden = !(state.non && view.active);
+      rows.none.hidden = !((state.non || view.lens) && view.active);
+      // In the job or institution lens the pale dots are not the checkbox’s doing.
+      noneText.textContent = view.lens && !state.non ? v.noneLens : v.none;
       rows.partial.hidden = !state.sec;
     },
   };

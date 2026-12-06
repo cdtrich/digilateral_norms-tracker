@@ -7,6 +7,7 @@ export const DATA_FILES = Object.freeze({
   entities: 'entities.csv',
   links: 'links.csv',
   meta: 'meta.json',
+  dataVersion: 'data_version.json', // written by the data step (v2 only): cut-off date and counts
 });
 
 /** Columns each CSV must have (checked by validate.js). */
@@ -18,6 +19,21 @@ export const REQUIRED_COLUMNS = Object.freeze({
     'topic_primary', 'topic_secondary', 'job_primary', 'job_secondary',
   ],
 });
+
+/**
+ * Columns added with the v2 data (full norm text, institutions). Checked strictly when present; the v1 data
+ * still live in data/ has none of them. Make them required once the v2 data is live (OPEN-QUESTIONS 30).
+ */
+export const OPTIONAL_COLUMNS = Object.freeze({
+  norms: ['full_text'],
+  links: ['institution_primary', 'institution_secondary'],
+});
+
+/** Whether the links carry institution columns (v2 data). */
+export const hasInstitutionColumns = (raw) => OPTIONAL_COLUMNS.links.every((c) => (raw.links?.columns ?? []).includes(c));
+
+/** Generation of the data: 'v2' (sheet pipeline, institution columns) or 'v1'. Copy and downloads follow it. */
+export const dataGeneration = (raw) => (hasInstitutionColumns(raw) ? 'v2' : 'v1');
 
 function freezeRows(rows) {
   const out = rows.map((r) => Object.freeze(r));
@@ -53,5 +69,10 @@ export async function fetchDataset(base = DATA_DIR) {
     get(DATA_FILES.links),
     get(DATA_FILES.meta, 'json'),
   ]);
-  return { ...parseDataset({ norms, entities, links }), meta: Object.freeze(meta) };
+  const raw = { ...parseDataset({ norms, entities, links }), meta: Object.freeze(meta) };
+  // v2 data comes with data_version.json; a missing or broken one is reported by validation (not defaulted).
+  if (dataGeneration(raw) === 'v2') {
+    try { raw.dataVersion = Object.freeze(await get(DATA_FILES.dataVersion, 'json')); } catch { raw.dataVersion = null; }
+  }
+  return raw;
 }

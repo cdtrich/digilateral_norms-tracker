@@ -3,7 +3,7 @@
 // (topic blocks, norm or type groups, or cards). Dot and card elements are created once per link and
 // reused, so view 2 can animate them (motion.js). Updates that keep the structure only change dot states.
 import { TOPIC_LAYOUT } from '../config.js';
-import { h, normTag, orientationWord, plural, typeBadge } from './dom.js';
+import { h, fmt, normTag, orientationWord, plural, typeBadge } from './dom.js';
 import { shortTopic } from '../logic/view.js';
 import { dotButton, updateDot, dotView, enableRoving } from './dot.js';
 import { cardElement, updateCard } from './cards.js';
@@ -33,6 +33,13 @@ export function createDotGrid(ctx) {
     return cards.get(link.link_id);
   };
 
+  /** Norm title as a button that opens the norm pop-up (full title and text). */
+  const normTitleButton = (norm, cls) => h('button', {
+    type: 'button', class: `norm-title-btn ${cls}`, 'aria-haspopup': 'dialog',
+    'aria-label': `Norm ${norm?.norm_id}: ${norm?.title ?? ''}. ${fmt(copy.normPopup.open, { id: norm?.norm_id })}`,
+    onClick: (e) => actions.openNorm(norm?.norm_id, e.currentTarget),
+  }, norm?.title ?? '');
+
   // ── Group pieces ──────────────────────────────────────────────────────────────────────────────
   const linksWord = (n) => plural(n, 'link', 'links');
   const countA11y = (g, L) => (L.ghost ? `${g.n} of ${g.N} ${linksWord(g.N)}`
@@ -58,7 +65,7 @@ export function createDotGrid(ctx) {
       h('div', { class: 'norm-group__head', 'aria-hidden': 'true' },
         h('span', { class: 'norm-letter' }, g.value), normTag(norm?.orientation),
         count ? h('span', { class: 'group-count' }, count) : null),
-      h('p', { class: 'norm-group__title', 'aria-hidden': 'true', title: norm?.title }, norm?.title ?? ''),
+      normTitleButton(norm, 'norm-group__title'),
       dotsBox(g.links, next));
   }
 
@@ -80,12 +87,14 @@ export function createDotGrid(ctx) {
     const v2 = !L.fixed || L.v2;
     return h('section', { class: 'block', role: 'group', 'aria-labelledby': titleId, 'data-gkey': g.key, tabindex: v2 ? -1 : null },
       h('header', { class: 'block__head' },
+        // Clickable title (REVISIONS v2): view 1 opens block focus, view 2 chooses the topic. No count: the
+        // number at the top right of each block was dropped as redundant.
         h('h3', { class: 'block__title' },
           v2
-            ? h('span', { id: titleId }, g.value)
+            ? h('button', { type: 'button', id: titleId, class: 'block__title-btn', onClick: () => actions.chooseTopic(g.value),
+              'aria-label': fmt(copy.blockTitle.choose, { topic: g.value }) }, g.value)
             : h('button', { type: 'button', id: titleId, class: 'block__title-btn', onClick: () => actions.focusBlock(g.value),
-              'aria-label': `${g.value}, ${g.n} ${copy.grid.linksWord}. Open this topic` }, g.value)),
-        h('span', { class: 'block__count', 'aria-hidden': 'true' }, v2 ? g.countText ?? String(g.n) : String(g.n))),
+              'aria-label': `${g.value}, ${g.n} ${copy.grid.linksWord}. Open this topic` }, g.value))),
       h('div', { class: 'block__norms' },
         g.subgroups.map((s) => normGroup(s, { topic: g.value, count: v2 ? s.countText ?? String(s.n) : null, L: v2 ? L : null, next }))));
   }
@@ -125,10 +134,11 @@ export function createDotGrid(ctx) {
       role: 'group', 'aria-label': `${title}, ${countA11y(g, L)}`, 'data-gkey': g.key, tabindex: -1,
     },
       topic ? h('p', { class: 'card-group__topic', 'aria-hidden': 'true' }, topic) : null,
-      h('div', { class: 'card-group__head', 'aria-hidden': 'true' },
-        isNorm ? [h('span', { class: 'norm-letter' }, g.value), normTag(norm?.orientation), h('span', { class: 'card-group__title' }, norm?.title ?? '')]
-          : g.kind === 'type' ? typeBadge(g.value) : h('span', { class: 'card-group__title' }, copy.cards.groupAll),
-        h('span', { class: 'group-count' }, g.countText)),
+      h('div', { class: 'card-group__head' },
+        isNorm
+          ? [h('span', { class: 'norm-letter', 'aria-hidden': 'true' }, g.value), h('span', { 'aria-hidden': 'true' }, normTag(norm?.orientation)), normTitleButton(norm, 'card-group__title')]
+          : h('span', { 'aria-hidden': 'true' }, g.kind === 'type' ? typeBadge(g.value) : h('span', { class: 'card-group__title' }, copy.cards.groupAll)),
+        h('span', { class: 'group-count', 'aria-hidden': 'true' }, g.countText)),
       box);
   }
 
@@ -179,6 +189,19 @@ export function createDotGrid(ctx) {
       for (const [id, c] of shown) if (cards.get(id) === c) updateCard(c, { status: view.statusById.get(id), criteria: view.criteria, showItem: !view.criteria.item, selected: id === ctx.ui.selectedLink }, copy);
     }
     for (const [id, d] of shown) if (dots.get(id) === d) updateDot(d, dotView(d._link, view, ctx.ui.selectedLink, copy));
+    markTopicBlocks(view);
+  }
+
+  /** A chosen topic highlights its block and dims the others (INSTRUCTIONS v2); the title says which. */
+  function markTopicBlocks(view) {
+    const topic = view.layout.groupBy === 'topic' ? view.criteria.topic : '';
+    for (const b of el.querySelectorAll('section.block')) {
+      const value = b.dataset.gkey.slice('topic:'.length);
+      b.classList.toggle('block--current', topic !== '' && value === topic);
+      b.classList.toggle('block--dimmed', topic !== '' && value !== topic);
+      const btn = b.querySelector('.block__title-btn');
+      if (btn) btn.setAttribute('aria-current', topic !== '' && value === topic ? 'true' : 'false');
+    }
   }
 
   /** BUILD_SPEC 10: keep focus on the same dot or card; if it left, its group; if that left, the grid heading. */

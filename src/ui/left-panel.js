@@ -1,8 +1,7 @@
-// Left column: intro, opening cards (S0) or controls (S1+), legend.
+// Left column: intro, opening question tiles (S0), then the controls (S1+): explore by, search, filters.
 import { TYPES, ORIENTATIONS, SEARCH_DEBOUNCE_MS } from '../config.js';
-import { h } from './dom.js';
-import { orderedTopics, orderedJobs } from '../logic/view.js';
-import { renderLegend, createLegendV2 } from './legend.js';
+import { h, fmt, forData } from './dom.js';
+import { orderedTopics, orderedJobs, institutionTiles, shortInstitution } from '../logic/view.js';
 import { createCombobox } from './combobox.js';
 
 export function createLeftPanel(ctx) {
@@ -20,8 +19,9 @@ export function createLeftPanel(ctx) {
   );
 
   // Explore by
-  const byBtns = ['topic', 'job'].map((by) =>
-    h('button', { type: 'button', class: 'seg__btn', 'aria-pressed': 'false', onClick: () => store.set({ by }) }, by === 'topic' ? c.topic : c.job));
+  const BY = ['topic', 'job', 'institution'];
+  const byBtns = BY.map((by) =>
+    h('button', { type: 'button', class: 'seg__btn', 'aria-pressed': 'false', onClick: () => store.set({ by }) }, c[by]));
   const exploreBy = h('div', { class: 'field' },
     h('span', { class: 'field__label', id: 'explore-by-label' }, c.exploreBy),
     h('div', { class: 'seg', role: 'group', 'aria-labelledby': 'explore-by-label' }, byBtns));
@@ -35,16 +35,17 @@ export function createLeftPanel(ctx) {
     if (e.key === 'Enter') { e.preventDefault(); flush(); actions.searchEnter(); }
     if (e.key === 'Escape' && input.value) { e.preventDefault(); e.stopPropagation(); input.value = ''; flush(); }
   });
+  // The Commission explanation near the search (v1: not coded per norm; v2: an institution without a tile).
+  const helper = () => h('p', { class: 'small helper' }, `${fmt(forData(c.commissionHelper, model.generation), ctx.facts)} `,
+    h('a', { href: '?tab=methodology#commission', onClick: (e) => { e.preventDefault(); actions.goMethodology('commission'); } }, c.commissionHelperLink));
   const search = h('div', { class: 'field field--search' },
     h('label', { class: 'field__label', for: 'search' }, c.searchLabel),
     input,
-    h('p', { class: 'small helper' }, `${c.commissionHelper} `,
-      h('a', { href: '?tab=methodology#commission', onClick: (e) => { e.preventDefault(); actions.goMethodology('commission'); } }, c.commissionHelperLink)));
+    helper());
 
   // View 2: “Find an item” combobox (replaces the search box) with the same helper line.
   const combo = createCombobox(ctx);
-  combo.el.append(h('p', { class: 'small helper' }, `${c.commissionHelper} `,
-    h('a', { href: '?tab=methodology#commission', onClick: (e) => { e.preventDefault(); actions.goMethodology('commission'); } }, c.commissionHelperLink)));
+  combo.el.append(helper());
 
   // Dropdowns
   const select = (key, label, allLabel, options) => {
@@ -60,8 +61,10 @@ export function createLeftPanel(ctx) {
     select('orientation', c.normType, c.allNormTypes, Object.keys(ORIENTATIONS).map((o) => [o, c.normTypeOptions[o] ?? o])),
     select('topic', c.topicLabel, c.allTopics, orderedTopics(model).map((t) => [t, t])),
     select('job', c.jobLabel, c.allJobs, orderedJobs(model).map((j) => [j, j])),
+    // Institution dropdown with the filters (v2 data only): the same institutions as the tiles.
+    institutionTiles(model).length ? select('institution', c.institutionLabel, c.allInstitutions, institutionTiles(model).map((i) => [i, shortInstitution(i)])) : null,
     select('type', c.typeLabel, c.allTypes, TYPES.map((t) => [t, t])),
-  ];
+  ].filter(Boolean);
 
   // Mobile: filters collapse behind a toggle; search stays visible.
   const filtersId = 'filters';
@@ -73,16 +76,14 @@ export function createLeftPanel(ctx) {
     return { key, input, el: h('div', { class: 'check' }, input, h('label', { for: `f-${key}` }, label)) };
   };
   const checks = [checkbox('sec', c.includeSecondary), checkbox('non', c.showNonMatching)];
-  const legend1 = renderLegend(copy);
-  const legend2 = createLegendV2(copy);
-  const filters = h('div', { class: 'filters', id: filtersId }, exploreBy, selects.map((s) => s.el), h('div', { class: 'checks' }, checks.map((x) => x.el)), legend1, legend2.el);
+  const filters = h('div', { class: 'filters', id: filtersId }, selects.map((s) => s.el), h('div', { class: 'checks' }, checks.map((x) => x.el)));
   filterToggle.addEventListener('click', () => {
     const open = filterToggle.getAttribute('aria-expanded') !== 'true';
     filterToggle.setAttribute('aria-expanded', String(open));
     filters.classList.toggle('is-open', open);
   });
 
-  const controls = h('div', { class: 'controls' }, search, combo.el, filterToggle, filters);
+  const controls = h('div', { class: 'controls' }, exploreBy, search, combo.el, filterToggle, filters);
   const el = h('aside', { class: 'left', 'aria-label': 'Explore controls' },
     h('p', { class: 'intro placeholder' }, copy.intro),
     opening,
@@ -99,13 +100,9 @@ export function createLeftPanel(ctx) {
       combo.update(state);
       checks[1].el.hidden = !view2;
       for (const x of checks) x.input.checked = state[x.key];
-      legend1.hidden = view2;
-      legend2.el.hidden = !view2;
-      legend2.update(state, view);
       opening.hidden = !view.opening;
       controls.hidden = view.opening;
-      byBtns[0].setAttribute('aria-pressed', String(state.by === 'topic'));
-      byBtns[1].setAttribute('aria-pressed', String(state.by === 'job'));
+      BY.forEach((by, i) => byBtns[i].setAttribute('aria-pressed', String(state.by === by)));
       if (document.activeElement !== input && timer === null && input.value !== state.q) input.value = state.q;
       for (const s of selects) if (s.input.value !== state[s.key]) s.input.value = state[s.key];
     },

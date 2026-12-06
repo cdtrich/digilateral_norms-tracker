@@ -141,6 +141,9 @@ export function methodologyFacts(model, { jobNotSpecified, types, topicsConfigur
     commissionLinkNoun: commissionLinks.length === 1 ? 'link' : 'links',
     commissionNamesVerb: commissionLinks.length === 1 ? 'names' : 'name',
     commissionNorms: commissionNorms.length ? commissionNorms.map((n) => `Norm ${n}`).join(', ') : '[?]',
+    // The Commission as an institution (v2 data: institution columns). Only used by v2 copy variants.
+    commissionInstitutionLinks: String(model.links.filter((l) => l.institution_primary === 'European Commission' || l.institution_secondary === 'European Commission').length),
+    commissionInstitutionPrimary: String(model.links.filter((l) => l.institution_primary === 'European Commission').length),
     commissionOthersWord: word(searchEntities(model.entities, 'Commission').matches.filter((id) => id !== commission?.entity_id).length),
     notSpecifiedNorms: notSpecifiedNorms.length ? notSpecifiedNorms.map((n) => `Norm ${n}`).join(', ') : '[?]',
   };
@@ -151,7 +154,15 @@ export function fillTokens(text, facts) {
   return text.replace(/\{(\w+)\}/g, (_, k) => (k in facts ? facts[k] : '[?]'));
 }
 
-/** Per job: links at primary level, and at primary or secondary level (JobPicker chips). */
+/** Per value of a levelled field (topic, job, institution): links at primary level, and at either level (tiles). */
+export function lensCounts(links, values, field) {
+  return new Map(values.map((v) => [v, {
+    primary: links.filter((l) => l[`${field}_primary`] === v).length,
+    withSecondary: links.filter((l) => l[`${field}_primary`] === v || l[`${field}_secondary`] === v).length,
+  }]));
+}
+
+/** Per job: links at primary level, and at primary or secondary level. */
 export function jobLensCounts(links, jobs) {
   return new Map(
     jobs.map((j) => [

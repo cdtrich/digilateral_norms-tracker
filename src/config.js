@@ -19,21 +19,47 @@ export const TOPIC_LAYOUT = Object.freeze([
   ['Stability and security', 'Cybercrime and terrorism', 'Vulnerability disclosure'],
 ]);
 
-/** Job categories in list order, with short labels. */
+/** Job categories in list order, with short labels: the 6 categories of the data, then “Not specified”. */
 export const JOBS = Object.freeze([
   { value: 'Incident manager', short: 'Incident manager' },
   { value: 'Threat analyst', short: 'Threat analyst' },
   { value: 'Critical infrastructure actor', short: 'Crit. infra. actor' },
   { value: 'Diplomat', short: 'Diplomat' },
+  { value: 'Military', short: 'Military' },
   { value: 'Criminal justice', short: 'Criminal justice' },
   { value: 'Not specified', short: 'Not specified' },
 ]);
 
-/** Job value shown as a lighter chip with an explanatory note. */
+/**
+ * Shown for a link whose primary job is empty (owner, 2026-12-05: a display rule; the data keeps the cell
+ * empty). Applied in buildModel(). Also accepted as a literal value, which the v1 data uses.
+ * Shown as a lighter chip with an explanatory note.
+ */
 export const JOB_NOT_SPECIFIED = 'Not specified';
 
 /** Entity types; also the dot order inside a norm group (BUILD_SPEC 5.4). */
 export const TYPES = Object.freeze(['Legislation', 'Policies', 'Institutions', 'Partnerships']);
+
+/**
+ * Institutions (links.csv institution_primary / institution_secondary) in tile order, with short labels and
+ * full names. `tile: false`: a valid value with no tile and no dropdown entry (owner, 2026-12-06). The European Commission takes part in every stage (like the Council, Parliament and Court of
+ * Justice, which are not in the data), so a note explains it (INSTRUCTIONS v2). A value in the data without an
+ * entry here fails validation.
+ */
+export const INSTITUTIONS = Object.freeze([
+  { value: 'CERT-EU', short: 'CERT-EU', name: 'Cybersecurity Service for the Union institutions, bodies, offices and agencies (CERT-EU)' },
+  { value: 'EDA', short: 'EDA', name: 'European Defence Agency (EDA)' },
+  { value: 'EDPS', short: 'EDPS', name: 'European Data Protection Supervisor (EDPS)' },
+  { value: 'EEAS', short: 'EEAS', name: 'European External Action Service (EEAS)' },
+  { value: 'ENISA', short: 'ENISA', name: 'European Union Agency for Cybersecurity (ENISA)' },
+  { value: 'eu-LISA', short: 'eu-LISA', name: 'European Union Agency for the Operational Management of Large-Scale IT Systems in the Area of Freedom, Security and Justice (eu-LISA)' },
+  { value: 'Eurojust', short: 'Eurojust', name: 'European Union Agency for Criminal Justice Cooperation (Eurojust)' },
+  { value: 'Europol', short: 'Europol', name: 'European Union Agency for Law Enforcement Cooperation (Europol)' },
+  { value: 'European Commission', short: 'Commission', name: 'European Commission', tile: false },
+]);
+
+/** Footer link to the publisher. */
+export const PUBLISHER_URL = 'https://digilateral.eu';
 
 /** Norm orientation values and their tags. DO = outlined, DON’T = filled Jet + dark top edge. */
 export const ORIENTATIONS = Object.freeze({
@@ -62,15 +88,23 @@ export const BREAKPOINTS = Object.freeze({ mobile: 720, tablet: 1100 });
 /** “Draft for review” banner and “To confirm” boxes on the methodology tab. */
 export const SHOW_DRAFT_MARKERS = true;
 
-/** Files in data/ offered on the methodology tab. check-data verifies each exists. */
+/**
+ * Files in data/ offered on the methodology tab. check-data verifies each exists. `data`: only with that
+ * generation of the data (v1 = no institution columns; v2 = the sheet pipeline, which publishes the
+ * downloaded workbook unchanged as norms_tracker_data_v2.xlsx).
+ */
 export const DOWNLOADS = Object.freeze([
-  { file: 'norms_tracker_data_v1.xlsx', label: 'Full dataset (xlsx)' },
+  { file: 'norms_tracker_data_v2.xlsx', label: 'Full dataset (xlsx)', data: 'v2' },
+  { file: 'norms_tracker_data_v1.xlsx', label: 'Full dataset (xlsx)', data: 'v1' },
   { file: 'norms.csv', label: 'Norms (CSV)' },
   { file: 'entities.csv', label: 'Items (CSV)' },
   { file: 'links.csv', label: 'Links (CSV)' },
   { file: 'CLEANING_LOG.md', label: 'Cleaning log' },
   { file: 'clean_norms_data.R', label: 'Cleaning script (R)' },
 ]);
+
+/** Downloads for a data generation ('v1' | 'v2'). */
+export const downloadsFor = (generation) => DOWNLOADS.filter((d) => !d.data || d.data === generation);
 
 /** Keys expected in data/meta.json; null renders as a visible placeholder. */
 export const META_KEYS = Object.freeze(['version', 'date', 'source_report_version', 'licence', 'citation', 'contact']);

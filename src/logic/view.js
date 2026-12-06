@@ -1,8 +1,8 @@
 // Pure derivation of everything the UI renders from (model, state). UI modules only draw this.
-import { TOPICS, JOBS, ORIENTATIONS, CARD_THRESHOLD } from '../config.js';
+import { TOPICS, JOBS, INSTITUTIONS, ORIENTATIONS, CARD_THRESHOLD } from '../config.js';
 import { createMatcher, statusOfLinks, STATUS } from './match.js';
 import { resolveSearch } from './search.js';
-import { isOpening, isAdaptive, criteriaOf, CRITERIA_KEYS } from './state.js';
+import { isOpening, isAdaptive, isLens, itemIsCriterion, criteriaOf, CRITERIA_KEYS } from './state.js';
 import { fixedLayout } from './layout-fixed.js';
 import { adaptiveLayout } from './layout-adaptive.js';
 
@@ -10,6 +10,9 @@ const topicShort = new Map(TOPICS.map((t) => [t.value, t.short]));
 const jobShort = new Map(JOBS.map((j) => [j.value, j.short]));
 export const shortTopic = (v) => topicShort.get(v) ?? v;
 export const shortJob = (v) => jobShort.get(v) ?? v;
+const institutionConf = new Map(INSTITUTIONS.map((i) => [i.value, i]));
+export const shortInstitution = (v) => institutionConf.get(v)?.short ?? v;
+export const institutionName = (v) => institutionConf.get(v)?.name ?? v;
 
 /** Ordered column values for the matrix and dropdowns (config order, then any value only the data has). */
 export function orderedTopics(model) {
@@ -37,6 +40,7 @@ export function criterionLabel(key, value, model) {
     case 'type': return `Type: ${value}`;
     case 'topic': return `Topic: ${shortTopic(value)}`;
     case 'job': return `Job: ${shortJob(value)}`;
+    case 'institution': return `Institution: ${shortInstitution(value)}`;
     default: return `${key}: ${value}`;
   }
 }
@@ -54,20 +58,30 @@ export function criterionPhrase(key, value, model) {
   }
 }
 
-/** Chip order: view 2 puts the item first (wireframe), then the shared criteria. */
-const chipKeys = (adaptive) => (adaptive ? ['item', ...CRITERIA_KEYS] : CRITERIA_KEYS);
+/** Chip order: the item first when it is a criterion (wireframe), then the shared criteria. */
+const chipKeys = (itemFirst) => (itemFirst ? ['item', ...CRITERIA_KEYS] : CRITERIA_KEYS);
+
+/**
+ * Institutions offered as tiles and in the dropdown (owner, 2026-12-06: the Commission in neither): the values in the data, in config order, without the
+ * ones marked `tile: false` (the European Commission). Empty when the data has no institution columns (v1).
+ */
+export function institutionTiles(model) {
+  const hidden = new Set(INSTITUTIONS.filter((i) => i.tile === false).map((i) => i.value));
+  return (model.institutions ?? []).filter((v) => !hidden.has(v));
+}
 
 export function derive(model, state) {
   const adaptive = isAdaptive(state);
+  const lens = isLens(state);
   const search = resolveSearch(model.entities, state.q, { all: state.all });
   const criteria = criteriaOf(state);
   const matcherOpts = { searchMatches: search.matches, includeSecondary: state.sec };
   const matcher = createMatcher(criteria, matcherOpts);
   const { byId: statusById, totals } = statusOfLinks(model.links, matcher);
   const layout = adaptive
-    ? adaptiveLayout(model.links, criteria, { ...matcherOpts, norms: model.norms, showNonMatching: state.non, cardThreshold: CARD_THRESHOLD })
+    ? adaptiveLayout(model.links, criteria, { ...matcherOpts, norms: model.norms, showNonMatching: state.non || lens, cardThreshold: CARD_THRESHOLD })
     : fixedLayout(model.links, model.norms);
-  const chips = chipKeys(adaptive).filter((k) => String(state[k] ?? '').trim() !== '').map((k) => ({
+  const chips = chipKeys(itemIsCriterion(state)).filter((k) => String(state[k] ?? '').trim() !== '').map((k) => ({
     key: k, value: state[k], label: criterionLabel(k, state[k].trim?.() ?? state[k], model),
   }));
   const active = chips.length > 0;
@@ -104,7 +118,7 @@ export function derive(model, state) {
     announce = n === 0
       ? `No links match ${what}.`
       : `${n} ${n === 1 ? 'link matches' : 'links match'} ${what} across ${normCount} ${normCount === 1 ? 'norm' : 'norms'}` +
-        (totals.partial ? `, ${totals.partial} of them through a secondary topic or job.` : '.');
+        (totals.partial ? `, ${totals.partial} of them through a secondary topic, job or institution.` : '.');
   }
 
   // View 1, selection without search or filter: the item’s dots stay Electric Blue, every other dot dims
@@ -116,12 +130,18 @@ export function derive(model, state) {
     ? new Map(model.links.map((l) => [l.link_id, l.entity_id === selectedEntity ? STATUS.DEFAULT : STATUS.NONE]))
     : statusById;
 
+  const opening = isOpening(state);
+  // The norm × topic/job matrix belongs to the landing view only: nothing chosen, nothing drilled into.
+  const showMatrix = !opening && !active && !state.block && selectedEntity === '' && state.by !== 'institution';
+
   return {
     adaptive,
+    lens,
+    showMatrix,
     criteria,
     layout,
     includeSecondary: state.sec,
-    opening: isOpening(state),
+    opening,
     displayById,
     dimmed,
     search,
@@ -163,8 +183,8 @@ export function countLine(view, copy) {
   if (L.fixed) return { heading, text: fill(t.nonMatching, vars) };
   const c = view.criteria;
   const parts = [];
-  if ((c.topic || c.job) && view.includeSecondary) parts.push(fill(c.topic ? t.splitTopic : t.splitJob, vars));
-  const why = c.item ? 'item' : c.q ? 'search' : c.topic ? 'topic' : c.job ? 'job' : 'default';
+  if ((c.topic || c.job || c.institution) && view.includeSecondary) parts.push(fill(c.topic ? t.splitTopic : c.job ? t.splitJob : t.splitInstitution, vars));
+  const why = c.item ? 'item' : c.q ? 'search' : c.topic ? 'topic' : c.job ? 'job' : c.institution ? 'institution' : 'default';
   const reasons = t.grouped[L.groupBy] ?? {};
   const reason = reasons[why] ?? reasons.default;
   if (reason) parts.push(reason);

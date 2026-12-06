@@ -24,3 +24,4 @@ scripts/ export-ignore
 tests/ export-ignore
 wireframes/ export-ignore
 data/digilateral_norms_v0.xlsx export-ignore
+data/data_v2-1.xlsx export-ignore

@@ -1,10 +1,11 @@
 // Integrity checks (BUILD_SPEC 4.3). Reports problems; never fixes, defaults or drops anything.
-import { TOPICS, JOBS, TYPES, ORIENTATIONS, META_KEYS } from '../config.js';
-import { REQUIRED_COLUMNS } from './load.js';
+import { TOPICS, JOBS, INSTITUTIONS, TYPES, ORIENTATIONS, META_KEYS } from '../config.js';
+import { REQUIRED_COLUMNS, OPTIONAL_COLUMNS, hasInstitutionColumns, DATA_FILES } from './load.js';
 
 const DEFAULT_RULES = {
   topics: TOPICS.map((t) => t.value),
   jobs: JOBS.map((j) => j.value),
+  institutions: INSTITUTIONS.map((i) => i.value),
   types: TYPES,
   orientations: Object.keys(ORIENTATIONS),
   metaKeys: META_KEYS,
@@ -23,6 +24,12 @@ export function validateDataset(raw, rules = DEFAULT_RULES) {
     const have = new Set(raw[file]?.columns ?? []);
     for (const c of cols) if (!have.has(c)) report('missing-column', `${file}.csv has no column “${c}”`);
   }
+  // Optional (v2) columns come as a set: one without the other is a broken file.
+  const linkCols = new Set(raw.links?.columns ?? []);
+  const inst = OPTIONAL_COLUMNS.links.filter((c) => linkCols.has(c));
+  if (inst.length && inst.length < OPTIONAL_COLUMNS.links.length)
+    report('missing-column', `links.csv has ${inst.join(', ')} but not ${OPTIONAL_COLUMNS.links.filter((c) => !linkCols.has(c)).join(', ')}`);
+  const withInstitutions = hasInstitutionColumns(raw);
 
   // Norms
   const normIds = new Set();
@@ -56,8 +63,19 @@ export function validateDataset(raw, rules = DEFAULT_RULES) {
     if (!entityIds.has(l.entity_id)) report('broken-entity-ref', `${label(l)}: entity_id “${l.entity_id}” is not in entities.csv`);
     checkCoded(l, 'topic_primary', rules.topics, true, report, label);
     checkCoded(l, 'topic_secondary', rules.topics, false, report, label);
-    checkCoded(l, 'job_primary', rules.jobs, true, report, label);
+    checkCoded(l, 'job_primary', rules.jobs, false, report, label); // empty = “Not specified” (config.js)
     checkCoded(l, 'job_secondary', rules.jobs, false, report, label);
+    if (withInstitutions) {
+      checkCoded(l, 'institution_primary', rules.institutions, false, report, label);
+      checkCoded(l, 'institution_secondary', rules.institutions, false, report, label);
+    }
+  }
+
+  // data_version.json (v2 data; only when supplied, as for meta.json)
+  if (withInstitutions && 'dataVersion' in raw) {
+    const d = raw.dataVersion;
+    if (!d || typeof d !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(d.cutoff_date ?? ''))
+      report('bad-data-version', `${DATA_FILES.dataVersion} is missing or has no cutoff_date (YYYY-MM-DD)`);
   }
 
   // meta.json (only when supplied; check-data and the browser always supply it)
@@ -81,7 +99,7 @@ function checkCoded(link, field, allowed, required, report, label) {
     return;
   }
   if (!allowed.includes(v)) {
-    const kind = field.startsWith('topic') ? 'topic' : 'job';
+    const kind = field.split('_')[0];
     report(`unknown-${kind}`, `${label(link)}: ${field} “${v}” has no label in config.js`);
   }
 }

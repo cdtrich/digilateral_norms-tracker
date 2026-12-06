@@ -1,5 +1,5 @@
 // App shell: builds the layout, wires the store, URL, keyboard and focus. Components only render state.
-import { BREAKPOINTS, TOPICS, JOBS, TYPES, JOB_NOT_SPECIFIED } from '../config.js';
+import { BREAKPOINTS, TOPICS, JOBS, TYPES, JOB_NOT_SPECIFIED, PUBLISHER_URL } from '../config.js';
 import { createStore, parseQuery, serializeQuery, clearAll, drillUp } from '../logic/state.js';
 import { derive, shortTopic, countLine } from '../logic/view.js';
 import { methodologyFacts } from '../logic/aggregate.js';
@@ -8,13 +8,15 @@ import { createHeader } from './header.js';
 import { createLeftPanel } from './left-panel.js';
 import { createDotGrid } from './dot-grid.js';
 import { renderBlockFocus } from './block-focus.js';
-import { createJobPicker } from './job-picker.js';
+import { createTileRow } from './tile-row.js';
 import { renderMatrix } from './matrix.js';
 import { createPanel } from './detail-panel.js';
 import { renderMobileList, renderMobileAdaptive } from './mobile-list.js';
 import { renderLinkTable } from './link-table.js';
 import { createMethodology } from './methodology.js';
 import { createTooltip } from './tooltip.js';
+import { renderLegend, createLegendV2 } from './legend.js';
+import { createNormPopover } from './norm-popover.js';
 
 export function mountApp({ root, model, copy }) {
   const { state: initial, ignored } = parseQuery(location.search, model);
@@ -45,6 +47,9 @@ export function mountApp({ root, model, copy }) {
       pendingFocus = 'panel';
       store.set({ item: entityId });
     },
+    openNorm(normId, trigger) { normPop.open(normId, trigger); },
+    /** View 2 topic block title: choose that topic, as its tile does (focus stays on the title). */
+    chooseTopic(topic) { store.set({ topic: store.get().topic === topic ? '' : topic }); },
     closePanel() {
       const s = store.get();
       pendingFocus = 'trigger';
@@ -78,12 +83,18 @@ export function mountApp({ root, model, copy }) {
   const header = createHeader(ctx);
   const left = createLeftPanel(ctx);
   const grid = createDotGrid(ctx);
-  const jobPicker = createJobPicker(ctx);
+  const tileRow = createTileRow(ctx);
   const panel = createPanel(ctx);
   const methodology = createMethodology(ctx);
+  const normPop = createNormPopover(ctx);
 
   // Main column
-  const hint = h('p', { class: 'opening-hint' }, h('span', { class: 'dot dot--static', 'data-status': 'default', 'aria-hidden': 'true' }), ` ${copy.opening.hint}`);
+  const hintText = h('span', {});
+  const hint = h('p', { class: 'opening-hint' }, h('span', { class: 'dot dot--static', 'data-status': 'default', 'aria-hidden': 'true' }), hintText);
+  // Legend across the top of the main column, visible at first glance (both views).
+  const legend1 = renderLegend(copy);
+  const legend2 = createLegendV2(copy);
+  const legendBar = h('div', { class: 'legend-bar' }, legend1, legend2.el);
   const crumbs = h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' });
   const chipsEl = h('div', { class: 'chips', 'aria-label': 'Active filters', role: 'group' });
   const tableToggle = h('button', { type: 'button', class: 'btn btn--small', 'aria-pressed': 'false', onClick: () => store.set({ table: !store.get().table }) });
@@ -96,11 +107,12 @@ export function mountApp({ root, model, copy }) {
   const matrixHost = h('div', { class: 'matrix-host' });
   const main = h('main', { class: 'main', id: 'main' },
     h('h1', { class: 'visually-hidden' }, `${copy.title}: ${copy.tabs.explore}`),
-    hint, topbar, countEl, jobPicker.el, viewHost, matrixHost);
+    legendBar, tileRow.el, hint, topbar, countEl, viewHost, matrixHost);
   const live = h('div', { class: 'visually-hidden', 'aria-live': 'polite', role: 'status' });
   const explore = h('div', { class: 'layout' }, left.el, main, panel.el);
 
-  root.replaceChildren(header.el, explore, methodology.el, live);
+  const footer = h('footer', { class: 'site-footer' }, h('a', { href: PUBLISHER_URL, target: '_blank', rel: 'noopener' }, copy.footer.linkText));
+  root.replaceChildren(header.el, explore, methodology.el, footer, live, normPop.el);
 
   function renderCrumbs(s) {
     if (!s.block) { setChildren(crumbs, h('p', { class: 'crumbs__caption' }, copy.grid.caption)); return; }
@@ -140,16 +152,20 @@ export function mountApp({ root, model, copy }) {
     left.update(s, v);
     panel.update(s, v);
     explore.classList.toggle('has-panel', !panel.el.hidden);
-    explore.classList.toggle('is-opening', v.opening);
+    const waiting = v.opening; // S0: nothing chosen yet
+    explore.classList.toggle('is-opening', waiting);
+    legend1.hidden = v2;
+    legend2.el.hidden = !v2;
+    legend2.update(s, v);
 
-    hint.hidden = !v.opening;
-    topbar.hidden = v.opening;
-    jobPicker.el.hidden = v.opening || s.by !== 'job';
-    jobPicker.update(s);
+    hint.hidden = !waiting;
+    hintText.textContent = ` ${copy.opening.hint}`;
+    topbar.hidden = waiting;
+    tileRow.update(s, v);
     crumbs.hidden = v2;
     if (!v2) renderCrumbs(s);
-    countEl.hidden = !v2 || v.opening;
-    if (v2 && !v.opening) {
+    countEl.hidden = !v2 || waiting;
+    if (v2 && !waiting) {
       const line = countLine(v, copy);
       countHeading.textContent = line.heading;
       countText.textContent = line.text;
@@ -161,7 +177,7 @@ export function mountApp({ root, model, copy }) {
     // Main view: opening grid (faded, inert) · table · mobile list · block focus · dot grid
     grid.update(s, v);
     let content;
-    if (v.opening) content = grid.el;
+    if (waiting) content = grid.el;
     else if (s.table) content = renderLinkTable(ctx, s, v);
     else if (mobile) content = v2 ? renderMobileAdaptive(ctx, s, v) : renderMobileList(ctx, s, v);
     else if (s.block) content = renderBlockFocus(ctx, s, v);
@@ -170,12 +186,13 @@ export function mountApp({ root, model, copy }) {
       viewHost.replaceChildren(content);
       if (v2 && mobile) grid.fade(content);
     }
-    viewHost.classList.toggle('is-faded', v.opening);
-    viewHost.inert = v.opening;
-    viewHost.toggleAttribute('aria-hidden', v.opening);
+    viewHost.classList.toggle('is-faded', waiting);
+    viewHost.inert = waiting;
+    viewHost.toggleAttribute('aria-hidden', waiting);
 
-    matrixHost.hidden = v.opening;
-    if (!v.opening) setChildren(matrixHost, renderMatrix(ctx, s, v));
+    matrixHost.hidden = !v.showMatrix;
+    if (v.showMatrix) setChildren(matrixHost, renderMatrix(ctx, s, v));
+    else matrixHost.replaceChildren();
 
     if (v.announce !== lastLive) { live.textContent = v.announce; lastLive = v.announce; }
     syncUrl(s);
@@ -209,6 +226,7 @@ export function mountApp({ root, model, copy }) {
   // Escape: close tooltip › clear search (handled in the input) › close panel › go up one level › clear search
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
+    if (normPop.isOpen()) { normPop.close(); return; }
     if (tooltip.isVisible()) {
       tooltip.hide();
       if (document.activeElement?.matches('button.dot')) return; // dismiss the tooltip first (WCAG 1.4.13)

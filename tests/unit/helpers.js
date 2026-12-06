@@ -19,6 +19,24 @@ export function loadRealModel() {
   return buildModel(loadRealRaw());
 }
 
+const fixtureDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'v2');
+
+/**
+ * The v2 fixture (tests/fixtures/v2: the client's workbook with the 19 listed corrections, built by the
+ * data step), with the real meta.json. Used for everything the v1 data in data/ cannot show yet.
+ */
+export function loadFixtureRaw() {
+  const read = (f) => readFileSync(join(fixtureDir, f), 'utf8');
+  return {
+    ...parseDataset({ norms: read('norms.csv'), entities: read('entities.csv'), links: read('links.csv') }),
+    meta: JSON.parse(readFileSync(join(dataDir, 'meta.json'), 'utf8')),
+  };
+}
+
+export function loadFixtureModel() {
+  return buildModel(loadFixtureRaw());
+}
+
 /** Small in-memory fixture, CSV text in the same shape as the real files. */
 export const FIXTURE = {
   norms: `norm_id,title,label,orientation

@@ -1,5 +1,8 @@
 // Derived model (BUILD_SPEC 4.2): built once, immutable. Indexes only; no row is changed or dropped.
-import { TOPICS, JOBS } from '../config.js';
+// One display rule: an empty primary job reads as JOB_NOT_SPECIFIED on the model's links (owner, 2026-12-05).
+// The parsed rows (raw.links) and the CSV keep the empty cell.
+import { TOPICS, JOBS, INSTITUTIONS, JOB_NOT_SPECIFIED } from '../config.js';
+import { hasInstitutionColumns, dataGeneration } from './load.js';
 
 function groupBy(items, key) {
   const m = new Map();
@@ -15,7 +18,7 @@ function groupBy(items, key) {
 /** Distinct non-empty values of the given fields, in config order, unknown values last (data order). */
 function distinctOrdered(links, fields, order) {
   const seen = new Set();
-  for (const l of links) for (const f of fields) if (l[f] !== '') seen.add(l[f]);
+  for (const l of links) for (const f of fields) if (typeof l[f] === 'string' && l[f] !== '') seen.add(l[f]);
   const known = order.filter((v) => seen.has(v));
   const unknown = [...seen].filter((v) => !order.includes(v));
   return Object.freeze([...known, ...unknown]);
@@ -27,7 +30,14 @@ export function buildModel(raw) {
 
   // Links carry refs to their norm and entity. A broken ref stays undefined (validation reports it).
   const links = Object.freeze(
-    raw.links.map((l) => Object.freeze({ ...l, norm: normById.get(l.norm_id), entity: entityById.get(l.entity_id) })),
+    raw.links.map((l) =>
+      Object.freeze({
+        ...l,
+        job_primary: l.job_primary === '' ? JOB_NOT_SPECIFIED : l.job_primary,
+        norm: normById.get(l.norm_id),
+        entity: entityById.get(l.entity_id),
+      }),
+    ),
   );
 
   const linksByNorm = groupBy(links, 'norm_id');
@@ -52,6 +62,8 @@ export function buildModel(raw) {
     entities: raw.entities,
     links,
     meta: raw.meta ?? null,
+    dataVersion: raw.dataVersion ?? null,
+    generation: dataGeneration(raw),
     normById,
     entityById,
     linksByNorm,
@@ -60,6 +72,8 @@ export function buildModel(raw) {
     linksByJobPrimary: groupBy(links, 'job_primary'),
     topics: distinctOrdered(links, ['topic_primary', 'topic_secondary'], TOPICS.map((t) => t.value)),
     jobs: distinctOrdered(links, ['job_primary', 'job_secondary'], JOBS.map((j) => j.value)),
+    hasInstitutions: hasInstitutionColumns(raw),
+    institutions: distinctOrdered(links, ['institution_primary', 'institution_secondary'], INSTITUTIONS.map((i) => i.value)),
     entityNormSummary,
   });
 }
