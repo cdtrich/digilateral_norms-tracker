@@ -146,6 +146,8 @@ export function methodologyFacts(model, { jobNotSpecified, types, topicsConfigur
     commissionInstitutionPrimary: String(model.links.filter((l) => l.institution_primary === 'European Commission').length),
     commissionOthersWord: word(searchEntities(model.entities, 'Commission').matches.filter((id) => id !== commission?.entity_id).length),
     notSpecifiedNorms: notSpecifiedNorms.length ? notSpecifiedNorms.map((n) => `Norm ${n}`).join(', ') : '[?]',
+    // Flag for copy shown only while some link has an empty primary job (`if` / `unless` in copy.json).
+    hasNotSpecified: notSpecifiedNorms.length > 0,
   };
 }
 

@@ -1,9 +1,9 @@
 # Cleaning log
 
-- Source: data_v2-1.xlsx with the 19 changes in fixture_changes.csv
-- Run date (UTC), used as the data cut-off date: 2026-12-05
+- Source: data_v2-2.xlsx
+- Run date (UTC), used as the data cut-off date: 2026-12-08
 - Result: **PASSED: data published**
-- Errors: 0 · Warnings: 7
+- Errors: 0 · Warnings: 0
 
 ## Summary
 - Links: 192
@@ -17,7 +17,7 @@
 - Read 15 tabs: README, Norms, Lists, Items, Norm A, Norm B, Norm C, Norm D, Norm E, Norm F, Norm G, Norm H, Norm I, Norm J, Norm K.
 - Dropped 5297 empty rows (empty apart from `check`) from the 11 norm tabs.
 - Kept 192 rows from the norm tabs: Norm A 28, Norm B 25, Norm C 17, Norm D 17, Norm E 13, Norm F 14, Norm G 23, Norm H 10, Norm I 22, Norm J 18, Norm K 5.
-- "Lists": 4 type, 7 topic, 6 job, 9 institution, 11 norm.
+- "Lists": 4 type, 7 topic, 7 job, 9 institution, 11 norm.
 - "Norms": 11 norms.
 - "Items": 88 items (13 with a short name, 9 with aliases).
 - Built norms.csv (11 norms), entities.csv (88 items, entity_id = slug of the name, 13 with a short name from "Items") and links.csv (192 links, one per row).
@@ -26,16 +26,6 @@
 
 None.
 
-## Warnings (7)
+## Warnings (0)
 
-Warnings do not stop the run. Check them; nothing was changed.
-
-| Tab | Row | Column | Value | Problem |
-|---|---|---|---|---|
-| Norm E | 2 | actor1 |  | Job (actor1) is empty; the page shows "Not specified". |
-| Norm E | 7 | actor1 |  | Job (actor1) is empty; the page shows "Not specified". |
-| Norm E | 8 | actor1 |  | Job (actor1) is empty; the page shows "Not specified". |
-| Norm E | 9 | actor1 |  | Job (actor1) is empty; the page shows "Not specified". |
-| Norm E | 10 | actor1 |  | Job (actor1) is empty; the page shows "Not specified". |
-| Norm E | 11 | actor1 |  | Job (actor1) is empty; the page shows "Not specified". |
-| Norm E | 14 | actor1 |  | Job (actor1) is empty; the page shows "Not specified". |
+None.

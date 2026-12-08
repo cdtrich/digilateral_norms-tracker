@@ -2,18 +2,22 @@
 #
 #   Rscript tests/fixtures/make_fixture.R
 #
-# Reads data/data_v2-1.xlsx, applies the 19 corrections listed in tests/fixtures/fixture_changes.csv
-# (12 topics, 7 item names; each change checks the old value first), runs the data step and writes
-# tests/fixtures/v2/ (norms.csv, entities.csv, links.csv, data_version.json, CLEANING_LOG.md).
-# It never writes to data/. The corrections are a stand-in for the client's own fixes, not a decision
-# about the data. There is no corrected xlsx: writing one would need an extra R package.
+# Reads data/data_v2-2.xlsx (the client's corrected workbook, 2026-12-08), runs the data step unchanged and
+# writes tests/fixtures/v2/ (norms.csv, entities.csv, links.csv, data_version.json, CLEANING_LOG.md).
+# It never writes to data/.
+#
+# The pipeline tests also use the earlier export data/data_v2-1.xlsx (FIXTURE_V2_1): as is, it must fail;
+# with the 19 corrections in tests/fixtures/fixture_changes.csv (12 topics, 7 item names; each change checks
+# the old value first) it must pass. Those corrections were a stand-in for the client's own fixes, not a
+# decision about the data. There is no corrected xlsx: writing one would need an extra R package.
 
 source("data/clean_norms_data.R")
 
-FIXTURE_SOURCE <- "data/data_v2-1.xlsx"
+FIXTURE_SOURCE <- "data/data_v2-2.xlsx"
+FIXTURE_V2_1 <- "data/data_v2-1.xlsx"
 FIXTURE_CHANGES <- "tests/fixtures/fixture_changes.csv"
 FIXTURE_DIR <- "tests/fixtures/v2"
-FIXTURE_DATE <- "2026-12-05"   # fixed, so regenerating gives identical files
+FIXTURE_DATE <- "2026-12-08"   # fixed, so regenerating gives identical files
 
 #' Apply the listed changes to a workbook read by read_workbook(). Stops if a cell does not hold `from`.
 apply_fixture_changes <- function(wb, changes_path = FIXTURE_CHANGES) {
@@ -30,8 +34,7 @@ apply_fixture_changes <- function(wb, changes_path = FIXTURE_CHANGES) {
 }
 
 make_fixture <- function(out_dir = FIXTURE_DIR) {
-  wb <- apply_fixture_changes(read_workbook(FIXTURE_SOURCE))
-  wb$path <- paste0(basename(FIXTURE_SOURCE), " with the ", attr(wb, "changes"), " changes in fixture_changes.csv")
+  wb <- read_workbook(FIXTURE_SOURCE)
   res <- build_tables(wb, run_date = FIXTURE_DATE)
   if (!res$ok) {
     cat(format_log(res), sep = "\n")

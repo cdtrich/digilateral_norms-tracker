@@ -21,7 +21,7 @@ run_cli <- function(xlsx, out) {
   list(status = attr(status, "status") %||% 0L, output = status)
 }
 
-wb0 <- read_workbook(FIXTURE_SOURCE)
+wb0 <- read_workbook(FIXTURE_V2_1)
 real <- build_tables(wb0)
 fixed_wb <- apply_fixture_changes(wb0)
 fixed <- build_tables(fixed_wb)
@@ -66,13 +66,13 @@ test("192 rows, 11 norms, 93 distinct names, 5297 blank rows dropped", {
   eq(length(unique(trim_cell(d$name[!is.na(d$name)]))), 93L, "distinct names")
 })
 test("command line: exit 1, writes nothing, log names the rows", {
-  out <- tmp(); r <- run_cli(FIXTURE_SOURCE, out)
+  out <- tmp(); r <- run_cli(FIXTURE_V2_1, out)
   eq(as.integer(r$status), 1L, "exit status")
   expect(!dir.exists(out), "output folder was created")
   expect(any(grepl("| Norm I | 23 | group2 |", r$output, fixed = TRUE)), "log does not name Norm I row 23")
 })
 
-cat("Fixture (19 changes)\n")
+cat("data/data_v2-1.xlsx with the 19 changes in fixture_changes.csv\n")
 test("passes with 192 links, 11 norms, 88 items", {
   expect(fixed$ok, paste(fixed$errors$problem, collapse = "; "))
   eq(nrow(fixed$links), 192L, "links"); eq(nrow(fixed$norms), 11L, "norms"); eq(nrow(fixed$entities), 88L, "items")
@@ -103,6 +103,23 @@ test("every link points to an entity; link ids 1..192 in tab order", {
 test("empty secondary fields and empty actor1 stay empty (no \"Not specified\" in the data)", {
   expect(!any(fixed$links$job_primary == "Not specified"), "Not specified written into the data")
   eq(sum(fixed$links$job_primary == ""), 7L, "empty job_primary")
+})
+cat("Client workbook data/data_v2-2.xlsx (source of the fixture)\n")
+v22 <- build_tables(read_workbook(FIXTURE_SOURCE))
+test("passes with no errors and no warnings: 192 links, 11 norms, 88 items", {
+  expect(v22$ok, paste(v22$errors$problem, collapse = "; "))
+  eq(nrow(v22$errors), 0L, "errors"); eq(nrow(v22$warnings), 0L, "warnings")
+  eq(nrow(v22$links), 192L, "links"); eq(nrow(v22$norms), 11L, "norms"); eq(nrow(v22$entities), 88L, "items")
+  eq(as.integer(v22$counts$links_per_type), c(64L, 43L, 39L, 46L), "links per type")
+})
+test("7 job categories (Human rights actor new); no empty actor1", {
+  eq(sum(v22$links$job_primary == ""), 0L, "empty job_primary")
+  got <- table(v22$links$job_primary)
+  want <- c("Incident manager" = 48L, "Threat analyst" = 40L, "Diplomat" = 36L, "Critical infrastructure actor" = 29L,
+            "Criminal justice" = 20L, "Human rights actor" = 11L, "Military" = 8L)
+  eq(as.integer(got[names(want)]), unname(want), "job_primary counts")
+  eq(length(got), 7L, "distinct job_primary")
+  expect(any(grepl("^\"Lists\": 4 type, 7 topic, 7 job, 9 institution, 11 norm", v22$steps)), "Lists counts")
 })
 test("committed fixture files match a fresh run", {
   out <- tmp(); make_fixture(out)

@@ -6,7 +6,7 @@
 2. Norm A: the report lists 7 example activities but discusses the first two together; the dataset has 6. Which count is intended?
 3. Topic and job coding: primary job is fully determined by primary topic on all 196 links. Who coded them and when? Were jobs derived from topics?
 4. Is “Stability and security” meant as a catch-all secondary topic (65 of 118 secondary-coded links)? It makes Diplomat relevant to 93 of 196 links.
-5. Norm E has no job category (intentional or missing?); links 103 and 104 have a secondary topic but no secondary job.
+5. ~~Norm E has no job category (intentional or missing?); links 103 and 104 have a secondary topic but no secondary job.~~ Resolved by the client in data_v2-2 (2026-12-08): every link has a primary job; norm E uses the new category “Human rights actor”. The 7 empty-`actor1` warnings are gone.
 6. Sign-off on the cleaning steps in CLEANING_LOG.md.
 7. Four types, or merge institutions and partnerships as in the report?
 8. Should the single Commission link (Norm I) stay?
@@ -50,7 +50,7 @@
 31. **Topic in view 2:** “clicking a topic tile highlights its card and dims the others” is implemented as a lens in both views, so view 2 no longer regroups by norm when a topic is chosen (it still adapts to items, search, norm and type). Intended, or should view 2 keep its adaptive topic behaviour (and the highlight apply to view 1 only)?
 32. **European Commission:** no tile and no dropdown entry, so its 145 links can only be seen through a search for the item “European Commission” or as other institutions’ secondary links. Fine, or should the dropdown offer it?
 33. **Tile counts:** each tile shows “primary · primary or secondary” (as the job chips did). Keep, or drop the counts like on the cards?
-34. **“Not specified” as a seventh job tile** (dashed, with its note). Keep, or show only the six categories?
+34. **“Not specified” as a seventh job tile** (dashed, with its note). Keep, or show only the six categories? (2026-12-08: with data_v2-2 no link has an empty job, so the tile is not shown; it reappears only if an empty `actor1` comes back.)
 35. **New microcopy to review** (`copy.json`): `tiles` (headings, count explanations, accessible label), `institutions.notListed`, `controls.institutionsHelper`, `blockTitle.choose` (“Highlight this topic”), the institution card labels and `countLine.splitInstitution`, and the methodology field and section on institutions.
 
 **Answered 2026-12-06 (see DECISIONS):** 30 (required once v2 is live; still open as a task), 31 (accepted), 32 (Commission in neither the tiles nor the dropdown), 33 (no counts on tiles), 34 (keep “Not specified” tile).
@@ -59,3 +59,9 @@
 
 36. **Sheet README tab** still describes `size` and `version` and says the Commission is not listed “for now”. Suggested replacement text is in the step 6 hand-back (the README tab is not read by the pipeline, so this is for the authors only).
 37. **New microcopy to review:** the v2 variants in `copy.json` (`controls.commissionHelper`, `commissionNote`, `tiles.*.explain`, the methodology sections what-it-shows, coding, topics-jobs, types, commission, preparation, download) and `methodology.contents`, `cutoffLabel`, `cutoffPlaceholder`.
+
+## Raised with data v2-2 (2026-12-08)
+
+38. **“Human rights actor”:** placed last among the job categories (after Criminal justice, matching the topic order) with the full name as its tile label. Confirm the order and label.
+39. **Tests on `data/` still hold the v1 values** (196 links, 91 items, v1 search results). Once the nightly job publishes the v2 data, 23 of the 96 unit tests and the e2e specs `states.spec.js` and `adaptive.spec.js` fail, so the `check` job in `deploy.yml` fails on every later push or pull request to `main`. The nightly job's own deploy does not run the tests, so publishing the data is not blocked. This is the open part of question 27: move those values to the fixture and keep only consistency checks on `data/`. To be done together with or before question 30.
+40. **Institution coding changed in v2-2 besides the jobs** (client's edits, kept as supplied): link 89 (norm E) first institution EEAS → European Commission, second Commission → EEAS; link 160 (norm I) first ENISA → European Commission, second Commission → empty; link 161 (norm I) second Commission → empty; second institution added on links 88 and 93 (EDPS), 90 and 97 (EEAS), 96 (Europol). For information only; the page computes every count.

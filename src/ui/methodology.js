@@ -16,7 +16,7 @@ export function createMethodology(ctx) {
   const { copy, facts, model } = ctx;
   const m = copy.methodology;
   const gen = model.generation;
-  const pick = (x) => forData(x, gen);
+  const pick = (x) => forData(x, gen, facts);
 
   // {reportLink} becomes a real link when copy.header.reportUrl is set, else a visible placeholder.
   const reportLink = () => copy.header.reportUrl
