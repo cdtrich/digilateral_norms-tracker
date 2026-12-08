@@ -219,7 +219,19 @@
           ],
           [
             "job (primary, secondary)",
-            "The professional group the link matters most for: {jobsSpecified} categories, or “Not specified”."
+            {
+              "if": "hasNotSpecified",
+              "v1": "The professional group the link matters most for: {jobsSpecified} categories, or “Not specified”.",
+              "v2": "The professional group the link matters most for: {jobsSpecified} categories, or “Not specified”."
+            }
+          ],
+          [
+            "job (primary, secondary)",
+            {
+              "unless": "hasNotSpecified",
+              "v1": "The professional group the link matters most for: {jobsSpecified} categories.",
+              "v2": "The professional group the link matters most for: {jobsSpecified} categories."
+            }
           ],
           [
             "institution (primary, secondary)",
@@ -248,12 +260,16 @@
         "paragraphs": [
           {
             "v1": "The {topicsWord} topics and {jobsWord} job categories are the tracker’s own classification. They do not appear in the report, which is organized by norm and by mechanism (legislation, policies, institutions and partnerships). Each link has a primary and an optional secondary topic, and a primary and an optional secondary job category. Dots are grouped by the primary value, and secondary values are shown as rings. The source has no job category for {notSpecifiedNorms} (human rights and privacy), so it shows as “Not specified”.",
-            "v2": "The {topicsWord} topics, {jobsWord} job categories and the institutions are the tracker’s own classification. They do not appear in the report, which is organized by norm and by mechanism (legislation, policies, institutions and partnerships). Each link has a primary and an optional secondary topic, job category and institution. Dots are grouped by primary topic. Choosing a topic, job category or institution lights up the links where it is primary (filled dots) or secondary (rings). The source has no job category for {notSpecifiedNorms} (human rights and privacy), so it shows as “Not specified”."
+            "v2": "The {topicsWord} topics, {jobsWord} job categories and the institutions are the tracker’s own classification. They do not appear in the report, which is organized by norm and by mechanism (legislation, policies, institutions and partnerships). Each link has a primary and an optional secondary topic, job category and institution. Dots are grouped by primary topic. Choosing a topic, job category or institution lights up the links where it is primary (filled dots) or secondary (rings)."
+          },
+          {
+            "if": "hasNotSpecified",
+            "v2": "The source has no job category for {notSpecifiedNorms}, so it shows as “Not specified”."
           }
         ],
         "confirm": {
           "v1": "how topics and job categories were assigned, by whom, and whether job categories were derived from topics. In the current data almost every norm has the same primary topic and primary job, so the two starting points give nearly the same picture.",
-          "v2": "how topics, job categories and institutions were assigned, by whom, and whether job categories were derived from topics. The job category Military is new in this version of the data."
+          "v2": "how topics, job categories and institutions were assigned, by whom, and whether job categories were derived from topics. Confirmed as intentional by the client: the job categories, including Military and Human rights actor, which are new in this version of the data, and the recoding of links to Military."
         }
       },
       {
@@ -337,6 +353,7 @@
             "v2": "It warns about item names that are not in the sheet’s list of items, and about names that look like spelling variants of each other. Warnings do not stop it."
           },
           {
+            "if": "hasNotSpecified",
             "v2": "{notSpecifiedNorms} has no job category in the source and shows as “Not specified”."
           },
           {
@@ -344,7 +361,7 @@
           }
         ],
         "confirm": {
-          "v2": "the answers to the open points of the data check (labels, removed rows, recoded rows, institution mappings)."
+          "v2": "the answers to the open points of the data check (labels, recoded rows, institution mappings)."
         }
       },
       {
@@ -363,7 +380,7 @@
         "nav": "Download data",
         "heading": "Download data",
         "paragraphs": [
-          "The data behind the tracker and the R script that prepares it, free to reuse. [Placeholder: licence and citation.]",
+          "The data behind the tracker and the R script that prepares it, free to reuse.",
           {
             "v2": "The workbook is the authors’ source sheet as published. The three CSV files are what the page reads; the cleaning log and the R script show how they were made."
           }
@@ -379,7 +396,17 @@
     ],
     "contents": "Contents",
     "cutoffLabel": "Data cut-off:",
-    "cutoffPlaceholder": "[DATA CUT-OFF DATE]"
+    "cutoffPlaceholder": "to be confirmed",
+    "metaFields": {
+      "_note": "Labels for data/meta.json fields. An empty field (null) shows its label with toBeConfirmed.",
+      "version": "Version",
+      "date": "Date",
+      "contact": "Contact",
+      "source_report_version": "Report version",
+      "licence": "Licence",
+      "citation": "Citation",
+      "toBeConfirmed": "to be confirmed"
+    }
   },
   "dot": {
     "selected": "Selected",

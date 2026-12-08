@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { parseQuery, isLens, criteriaOf, DEFAULT_STATE } from '../../src/logic/state.js';
 import { derive, institutionTiles, orderedJobs, countLine } from '../../src/logic/view.js';
 import { STATUS, createMatcher } from '../../src/logic/match.js';
-import { lensCounts } from '../../src/logic/aggregate.js';
+import { lensCounts, methodologyFacts, fillTokens } from '../../src/logic/aggregate.js';
+import { buildModel } from '../../src/data/model.js';
 import { validateDataset } from '../../src/data/validate.js';
 import { parseDataset, hasInstitutionColumns } from '../../src/data/load.js';
 import { INSTITUTIONS, TOPICS, JOBS, TYPES, JOB_NOT_SPECIFIED } from '../../src/config.js';
@@ -32,15 +33,37 @@ test('fixture passes validation; v1 data (no institution columns) passes too', (
   assert.deepEqual(m1.institutions, []);
 });
 
-test('golden (fixture): 192 links, 11 norms, 88 items, 9 institution values, 6 jobs + Not specified', () => {
+test('golden (fixture = data_v2-2): 192 links, 11 norms, 88 items, 9 institution values, 7 jobs, no Not specified', () => {
   assert.equal(m2.links.length, 192);
   assert.equal(m2.norms.length, 11);
   assert.equal(m2.entities.length, 88);
   assert.deepEqual(m2.institutions, INSTITUTIONS.map((i) => i.value));
-  assert.equal(orderedJobs(m2).filter((j) => j !== JOB_NOT_SPECIFIED).length, 6);
-  assert.ok(orderedJobs(m2).includes('Military'));
-  assert.equal(m2.links.filter((l) => l.job_primary === JOB_NOT_SPECIFIED).length, 7);
+  assert.deepEqual(orderedJobs(m2), JOBS.map((j) => j.value).filter((j) => j !== JOB_NOT_SPECIFIED));
+  assert.equal(m2.links.filter((l) => l.job_primary === JOB_NOT_SPECIFIED).length, 0);
   assert.ok(m2.norms.every((n) => n.full_text.length > 50));
+});
+
+test('golden (fixture): job tile counts (primary · primary or secondary)', () => {
+  const c = lensCounts(m2.links, orderedJobs(m2), 'job');
+  const got = Object.fromEntries([...c].map(([k, v]) => [k, `${v.primary} · ${v.withSecondary}`]));
+  assert.deepEqual(got, {
+    'Incident manager': '48 · 81', 'Threat analyst': '40 · 40', 'Critical infrastructure actor': '29 · 46', Diplomat: '36 · 85',
+    Military: '8 · 16', 'Criminal justice': '20 · 26', 'Human rights actor': '11 · 13',
+  });
+});
+
+test('“Not specified” (tile, dropdown, matrix column, copy) appears only when a link has an empty primary job', () => {
+  const facts = (m) => methodologyFacts(m, { jobNotSpecified: JOB_NOT_SPECIFIED, types: TYPES, topicsConfigured: TOPICS.map((t) => t.value), jobsConfigured: JOBS.map((j) => j.value) });
+  assert.ok(!orderedJobs(m2).includes(JOB_NOT_SPECIFIED));
+  assert.equal(facts(m2).hasNotSpecified, false);
+  assert.equal(facts(m2).jobsSpecified, '7');
+  // the same data with one primary job emptied (in memory, test input only)
+  const raw = loadFixtureRaw();
+  const blank = buildModel({ ...raw, links: raw.links.map((l) => (String(l.link_id) === '88' ? { ...l, job_primary: '' } : l)) });
+  assert.equal(orderedJobs(blank).at(-1), JOB_NOT_SPECIFIED);
+  assert.equal(facts(blank).hasNotSpecified, true);
+  assert.equal(facts(blank).notSpecifiedNorms, 'Norm E');
+  assert.equal(count(derive(blank, S({ by: 'job', job: JOB_NOT_SPECIFIED })), STATUS.FULL), 1);
 });
 
 test('validation: unknown institution fails loudly; a lone institution column is a broken file', () => {
@@ -73,8 +96,8 @@ test('golden (fixture): institution tile counts (primary · primary or secondary
   const c = lensCounts(m2.links, institutionTiles(m2), 'institution');
   const got = Object.fromEntries([...c].map(([k, v]) => [k, `${v.primary} · ${v.withSecondary}`]));
   assert.deepEqual(got, {
-    'CERT-EU': '11 · 13', EDA: '5 · 9', EDPS: '2 · 3', EEAS: '40 · 52', ENISA: '26 · 43',
-    'eu-LISA': '1 · 1', Eurojust: '1 · 1', Europol: '5 · 5',
+    'CERT-EU': '11 · 13', EDA: '5 · 9', EDPS: '2 · 5', EEAS: '39 · 54', ENISA: '25 · 42',
+    'eu-LISA': '1 · 1', Eurojust: '1 · 1', Europol: '5 · 6',
   });
 });
 
@@ -98,7 +121,7 @@ test('every institution tile lights up exactly its links (both views): filled = 
   }
 });
 
-test('every job tile lights up exactly its links (fixture, incl. Military and Not specified)', () => {
+test('every job tile lights up exactly its links (fixture, all 7 jobs)', () => {
   for (const job of orderedJobs(m2)) {
     const v = derive(m2, S({ by: 'job', job }));
     const p = m2.links.filter((l) => l.job_primary === job).length;
@@ -109,6 +132,8 @@ test('every job tile lights up exactly its links (fixture, incl. Military and No
   }
   assert.equal(count(derive(m2, S({ by: 'job', job: 'Military' })), STATUS.FULL), 8);
   assert.equal(count(derive(m2, S({ by: 'job', job: 'Military' })), STATUS.PARTIAL), 8);
+  assert.equal(count(derive(m2, S({ by: 'job', job: 'Human rights actor' })), STATUS.FULL), 11);
+  assert.equal(count(derive(m2, S({ by: 'job', job: 'Human rights actor' })), STATUS.PARTIAL), 2);
 });
 
 test('URL: institution is a criterion; unknown institutions are ignored and logged', () => {
@@ -224,14 +249,24 @@ test('copy variants: strings apply to both, { v1, v2 } picks one, a missing vari
   assert.equal(forData({ v1: 'a', v2: 'b' }, 'v2'), 'b');
   assert.equal(forData({ v2: 'b' }, 'v1'), null);
   assert.equal(forData(undefined, 'v2'), null);
-  // every variant pair in copy.json has only v1 / v2 keys and string values
+  // `if` / `unless` name a boolean flag; anything but a boolean hides the copy (no silent default)
+  assert.equal(forData({ if: 'hasNotSpecified', v2: 'b' }, 'v2', { hasNotSpecified: true }), 'b');
+  assert.equal(forData({ if: 'hasNotSpecified', v2: 'b' }, 'v2', { hasNotSpecified: false }), null);
+  assert.equal(forData({ if: 'hasNotSpecified', v2: 'b' }, 'v2'), null);
+  assert.equal(forData({ unless: 'hasNotSpecified', v2: 'b' }, 'v2', { hasNotSpecified: false }), 'b');
+  assert.equal(forData({ unless: 'hasNotSpecified', v2: 'b' }, 'v2', { hasNotSpecified: true }), null);
+  assert.equal(forData({ unless: 'hasNotSpecified', v2: 'b' }, 'v2'), null);
+  // every variant pair in copy.json has only v1 / v2 keys and string values, plus an optional known flag
+  const FLAGS = ['hasNotSpecified'];
   const walk = (x, path) => {
     if (Array.isArray(x)) return x.forEach((y, i) => walk(y, `${path}[${i}]`));
     if (x && typeof x === 'object') {
       const keys = Object.keys(x);
       if (keys.some((k) => k === 'v1' || k === 'v2')) {
-        assert.ok(keys.every((k) => k === 'v1' || k === 'v2'), `${path}: mixed keys`);
-        for (const k of keys) assert.equal(typeof x[k], 'string', `${path}.${k}`);
+        for (const k of keys.filter((k) => k === 'if' || k === 'unless')) assert.ok(FLAGS.includes(x[k]), `${path}.${k}: unknown flag`);
+        const variants = keys.filter((k) => k !== 'if' && k !== 'unless');
+        assert.ok(variants.every((k) => k === 'v1' || k === 'v2'), `${path}: mixed keys`);
+        for (const k of variants) assert.equal(typeof x[k], 'string', `${path}.${k}`);
         return;
       }
       for (const [k, v] of Object.entries(x)) walk(v, `${path}.${k}`);
@@ -245,4 +280,21 @@ test('cut-off date format: ISO to “6 Dec 2026”; anything else is null (place
   assert.equal(formatIsoDate('2026-01-15'), '15 Jan 2026');
   assert.equal(formatIsoDate(''), null);
   assert.equal(formatIsoDate(undefined), null);
+});
+
+test('methodology copy has no unfilled token for either data generation (“Not specified” sentences need the flag)', () => {
+  const conf = { jobNotSpecified: JOB_NOT_SPECIFIED, types: TYPES, topicsConfigured: TOPICS.map((t) => t.value), jobsConfigured: JOBS.map((j) => j.value) };
+  for (const m of [m1, m2]) {
+    const facts = methodologyFacts(m, conf);
+    const texts = [];
+    const take = (x) => { const t = forData(x, m.generation, facts); if (t != null) texts.push(t); };
+    for (const s of copy.methodology.sections.filter((s) => !s.data || s.data === m.generation)) {
+      take(s.heading); take(s.confirm);
+      (s.paragraphs ?? []).forEach(take); (s.bullets ?? []).forEach(take);
+      (s.fields ?? []).forEach(([, d]) => take(d));
+    }
+    for (const t of texts) assert.ok(!fillTokens(t.replaceAll('{reportLink}', ''), facts).includes('[?]'), `${m.generation}: ${t}`);
+    const jobRows = (copy.methodology.sections.find((s) => s.fields)?.fields ?? []).filter(([f, d]) => f.startsWith('job') && forData(d, m.generation, facts) != null);
+    assert.equal(jobRows.length, 1, `${m.generation}: one job row`);
+  }
 });

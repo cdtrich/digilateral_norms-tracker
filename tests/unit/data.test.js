@@ -55,10 +55,10 @@ test('model: an empty primary job reads as “Not specified”; the parsed row k
   assert.equal(m.linksByJobPrimary.get('Not specified').length, 1);
 });
 
-test('config: the 6 job categories of the v2 data, then “Not specified”', async () => {
+test('config: the 7 job categories of the v2 data, then “Not specified”', async () => {
   const { JOBS, JOB_NOT_SPECIFIED } = await import('../../src/config.js');
   assert.deepEqual(JOBS.map((j) => j.value).filter((v) => v !== JOB_NOT_SPECIFIED).sort(),
-    ['Criminal justice', 'Critical infrastructure actor', 'Diplomat', 'Incident manager', 'Military', 'Threat analyst']);
+    ['Criminal justice', 'Critical infrastructure actor', 'Diplomat', 'Human rights actor', 'Incident manager', 'Military', 'Threat analyst']);
   assert.equal(JOBS.at(-1).value, JOB_NOT_SPECIFIED);
 });
 

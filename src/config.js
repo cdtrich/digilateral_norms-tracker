@@ -19,7 +19,11 @@ export const TOPIC_LAYOUT = Object.freeze([
   ['Stability and security', 'Cybercrime and terrorism', 'Vulnerability disclosure'],
 ]);
 
-/** Job categories in list order, with short labels: the 6 categories of the data, then “Not specified”. */
+/**
+ * Job categories in list order, with short labels: the 7 categories of the v2 data (Human rights actor added
+ * in data_v2-2, last, like its topic), then “Not specified”. Tiles, dropdown and matrix show only the values
+ * the data has, so “Not specified” appears only while at least one link has an empty primary job.
+ */
 export const JOBS = Object.freeze([
   { value: 'Incident manager', short: 'Incident manager' },
   { value: 'Threat analyst', short: 'Threat analyst' },
@@ -27,13 +31,14 @@ export const JOBS = Object.freeze([
   { value: 'Diplomat', short: 'Diplomat' },
   { value: 'Military', short: 'Military' },
   { value: 'Criminal justice', short: 'Criminal justice' },
+  { value: 'Human rights actor', short: 'Human rights actor' },
   { value: 'Not specified', short: 'Not specified' },
 ]);
 
 /**
  * Shown for a link whose primary job is empty (owner, 2026-12-05: a display rule; the data keeps the cell
  * empty). Applied in buildModel(). Also accepted as a literal value, which the v1 data uses.
- * Shown as a lighter chip with an explanatory note.
+ * Shown as a lighter (dashed) tile with an explanatory note, only when the data has such a link.
  */
 export const JOB_NOT_SPECIFIED = 'Not specified';
 

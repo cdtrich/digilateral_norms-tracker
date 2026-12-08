@@ -2,6 +2,7 @@
 // topic grid, institution note and dropdown, full norm text. Expected counts come from the fixture CSV.
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { readFileSync } from 'node:fs';
 import { useFixture, fixtureLinks, fixtureNorms, fixtureVersion } from './fixture.js';
 
 const ready = (page) => page.waitForSelector('#app[data-state="ready"]');
@@ -96,21 +97,68 @@ test('institution dropdown with the filters: the 8 tile institutions, no Commiss
   await expect(gridDots(page, 'full')).toHaveCount(links.filter((l) => l.institution_primary === 'ENISA').length);
 });
 
-test('every job tile lights up exactly its links, Military included', async ({ page }) => {
-  await page.goto('./?by=job');
-  await ready(page);
-  const tiles = page.locator('.tile-row--job .tile');
-  await expect(tiles).toHaveCount(7); // 6 job categories + Not specified
-  for (const job of ['Military', 'Diplomat', 'Not specified']) {
-    await tiles.filter({ hasText: job }).click();
-    const value = job;
-    const p = links.filter((l) => (l.job_primary || 'Not specified') === value).length;
-    const s = links.filter((l) => (l.job_primary || 'Not specified') !== value && l.job_secondary === value).length;
-    await expect(gridDots(page, 'full'), job).toHaveCount(p);
-    await expect(gridDots(page, 'partial'), job).toHaveCount(s);
-  }
-  await expectNoSeriousAxe(page, 'job tiles');
-});
+// The 7 job categories in config order (src/config.js JOBS). The fixture (data_v2-2) has no empty primary job,
+// so there is no dashed “Not specified” tile, column or dropdown entry.
+const JOB_ORDER = ['Incident manager', 'Threat analyst', 'Critical infrastructure actor', 'Diplomat', 'Military', 'Criminal justice', 'Human rights actor'];
+
+for (const view of ['1', '2']) {
+  test(`view ${view}: every job tile lights up exactly its links; dots per norm = job matrix cells; no “Not specified”`, async ({ page }) => {
+    expect(links.filter((l) => l.job_primary === '').length, 'fixture has no empty primary job').toBe(0);
+    expect([...new Set(links.map((l) => l.job_primary))].sort()).toEqual([...JOB_ORDER].sort());
+    await page.goto(`./?view=${view}&by=job`);
+    await ready(page);
+
+    // landing: the job matrix (primary count, “+n” secondary) with the 7 jobs as columns
+    const heads = await page.locator('.matrix__table--job thead th').evaluateAll((ths) => ths.map((th) => th.getAttribute('title')));
+    expect(heads).toEqual(JOB_ORDER);
+    const cells = new Map();
+    for (const [norm, job, label] of await page.locator('.matrix__table--job tbody tr').evaluateAll((rows) => rows.flatMap((r) => {
+      const norm = r.querySelector('.norm-letter').textContent;
+      const hs = [...r.closest('table').querySelectorAll('thead th')].map((th) => th.getAttribute('title'));
+      return [...r.querySelectorAll('td')].map((td, i) => [norm, hs[i], td.querySelector('.matrix__btn')?.getAttribute('aria-label') ?? '']);
+    }))) {
+      const m = /: (\d+) links?(?:, plus (\d+) as secondary)?/.exec(label);
+      cells.set(`${norm}|${job}`, { p: m ? Number(m[1]) : 0, s: m?.[2] ? Number(m[2]) : 0 });
+    }
+    for (const [key, c] of cells) {
+      const [norm, job] = key.split('|');
+      expect(c.p, `matrix ${key}`).toBe(links.filter((l) => l.norm_id === norm && l.job_primary === job).length);
+      expect(c.s, `matrix ${key} +n`).toBe(links.filter((l) => l.norm_id === norm && l.job_primary !== job && l.job_secondary === job).length);
+    }
+
+    const row = page.locator('.tile-row--job');
+    const tiles = row.locator('.tile');
+    await expect(tiles.locator('.tile__name')).toHaveText(['Incident manager', 'Threat analyst', 'Crit. infra. actor', 'Diplomat', 'Military', 'Criminal justice', 'Human rights actor']);
+    await expect(row.locator('.tile--muted')).toHaveCount(0);
+    await expect(row).not.toContainText('Not specified');
+    const select = page.locator('#f-job');
+    await expect(select.locator('option')).toHaveText(['All jobs', ...JOB_ORDER]);
+    await expectNoSeriousAxe(page, `job path v${view}`);
+
+    for (const [i, job] of JOB_ORDER.entries()) {
+      await tiles.nth(i).click();
+      await expect(tiles.nth(i)).toHaveAttribute('aria-pressed', 'true');
+      await expect(select).toHaveValue(job);
+      const p = links.filter((l) => l.job_primary === job).length;
+      const s = links.filter((l) => l.job_primary !== job && l.job_secondary === job).length;
+      await expect(gridDots(page, 'full'), job).toHaveCount(p);
+      await expect(gridDots(page, 'partial'), job).toHaveCount(s);
+      await expect(gridDots(page)).toHaveCount(192);
+      // highlighted dots per norm equal the matrix cell for that norm and job
+      const perNorm = await page.locator('.dot-grid .norm-group').evaluateAll((gs) => gs.map((g) => [
+        g.dataset.gkey.split('norm:')[1], g.querySelectorAll('button.dot[data-status="full"]').length, g.querySelectorAll('button.dot[data-status="partial"]').length]));
+      const sum = new Map();
+      for (const [norm, f, pa] of perNorm) { const x = sum.get(norm) ?? { p: 0, s: 0 }; sum.set(norm, { p: x.p + f, s: x.s + pa }); }
+      for (const norm of 'ABCDEFGHIJK') {
+        const want = cells.get(`${norm}|${job}`);
+        expect(sum.get(norm) ?? { p: 0, s: 0 }, `${job}, norm ${norm}`).toEqual(want);
+      }
+    }
+    await expectNoSeriousAxe(page, `job chosen v${view}`);
+    await tiles.last().click();
+    await expect(page).not.toHaveURL(/job=/);
+  });
+}
 
 test('topic tile highlights its block and dims the others; all dots stay', async ({ page }) => {
   await page.goto('./?by=topic');
@@ -160,6 +208,11 @@ test('methodology with v2 data: contents, v2 text, To confirm boxes, downloads, 
   await expect(page.locator('#preparation')).toContainText('The script changes nothing in the content.');
   await expect(page.locator('#preparation')).not.toContainText('name variants of items were merged');
   await expect(page.locator('#types')).not.toContainText('combined type');
+  // 7 job categories and no empty primary job: no “Not specified” sentences
+  await expect(page.locator('.meth-body')).toContainText('The professional group the link matters most for: 7 categories.');
+  await expect(page.locator('#topics-jobs')).toContainText('The seven topics, seven job categories and the institutions');
+  await expect(page.locator('#topics-jobs .to-confirm')).toContainText('Confirmed as intentional by the client: the job categories, including Military and Human rights actor');
+  await expect(page.locator('.meth-body')).not.toContainText('Not specified');
   // open points 1–8 of INSTRUCTIONS v2 (source, do-dont, topics-jobs, counts, types, institutions, limits, preparation) + the Commission
   await expect(page.locator('.to-confirm')).toHaveCount(9);
   const files = await page.locator('.downloads a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
@@ -171,6 +224,32 @@ test('methodology with v2 data: contents, v2 text, To confirm boxes, downloads, 
   await expect(page.locator('#download .cutoff')).toHaveText(`Data cut-off: ${date}`);
   await expect(page.locator('body')).not.toContainText('[?]');
   await expectNoSeriousAxe(page, 'methodology v2');
+});
+
+test('meta.json fields: empty ones read “to be confirmed”, no null, undefined, [?] or empty bracket; filled ones show', async ({ page }) => {
+  await page.goto('./?tab=methodology');
+  await ready(page);
+  await expect(page.locator('#download .meta-field--licence')).toHaveText('Licence: to be confirmed');
+  await expect(page.locator('#download .meta-field--citation')).toHaveText('Citation: to be confirmed');
+  await expect(page.locator('#version .meta-field--source_report_version')).toHaveText('Report version: to be confirmed');
+  await expect(page.locator('#download')).not.toContainText('Placeholder');
+  for (const id of ['download', 'version']) {
+    const text = await page.locator(`#${id}`).innerText();
+    expect(text, id).not.toMatch(/\bnull\b|\bundefined\b|\[/); // no placeholder brackets at all here
+  }
+  const body = await page.locator('.meth-body').innerText();
+  expect(body).not.toMatch(/\bnull\b|\bundefined\b|\[\?\]|\[\s*\]/);
+  await expectNoSeriousAxe(page, 'methodology meta fields');
+
+  // the same page with the fields filled in (test input only; data/meta.json is not touched)
+  const meta = JSON.parse(readFileSync(new URL('../../data/meta.json', import.meta.url), 'utf8'));
+  await page.route('**/data/meta.json', (route) => route.fulfill({ status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ...meta, licence: 'LICENCE X', citation: 'CITATION Y', source_report_version: 'REPORT Z' }) }));
+  await page.reload();
+  await ready(page);
+  await expect(page.locator('#download .meta-field--licence')).toHaveText('Licence: LICENCE X');
+  await expect(page.locator('#download .meta-field--citation')).toHaveText('Citation: CITATION Y');
+  await expect(page.locator('#version .meta-field--source_report_version')).toHaveText('Report version: REPORT Z');
 });
 
 test('norm pop-up shows the full norm text from the data', async ({ page }) => {

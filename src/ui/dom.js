@@ -4,9 +4,15 @@ import { ORIENTATIONS } from '../config.js';
 /**
  * Copy that depends on the data generation: a string applies to both; { v1, v2 } picks one; a missing
  * variant means “not shown” (null). Delete the v1 variants once the v2 data is live (OPEN-QUESTIONS 30).
+ * An object may also carry `if` or `unless`: the name of a boolean in `flags` (computed from the data, e.g.
+ * `hasNotSpecified`); the copy is shown only when that flag is true (`if`) or false (`unless`).
  */
-export function forData(value, generation) {
-  if (value && typeof value === 'object' && !Array.isArray(value)) return value[generation] ?? null;
+export function forData(value, generation, flags = {}) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    if (value.if && flags[value.if] !== true) return null;
+    if (value.unless && flags[value.unless] !== false) return null;
+    return value[generation] ?? null;
+  }
   return value ?? null;
 }
 
