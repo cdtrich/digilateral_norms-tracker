@@ -1,30 +1,31 @@
 # Cleaning log
 
-Source: digilateral_norms_v0.xlsx (sheet Data-UpdatedPP)
+- Source: sheet.xlsx
+- Run date (UTC), used as the data cut-off date: 2026-12-08
+- Result: **PASSED: data published**
+- Errors: 0 · Warnings: 0
 
 ## Summary
-- Rows (links): 196
+- Links: 192
 - Norms: 11
-- Distinct entities after merging: 91 (source had 100 distinct name strings)
-- Types: {'Legislation': 64, 'Partnerships': 46, 'Policies': 43, 'Institutions': 43}
+- Items (entities): 88
+- Items per type: Legislation 24, Policies 26, Institutions 12, Partnerships 26
+- Links per type: Legislation 64, Policies 43, Institutions 39, Partnerships 46
+- Links per norm: A 28, B 25, C 17, D 17, E 13, F 14, G 23, H 10, I 22, J 18, K 5
 
-## Changes
-- Text hygiene (non-breaking spaces, stray whitespace, encoding artefacts) in `name`: 1 cells changed.
-- Text hygiene (non-breaking spaces, stray whitespace, encoding artefacts) in `group1`: 39 cells changed.
-- Text hygiene (non-breaking spaces, stray whitespace, encoding artefacts) in `group2`: 2 cells changed.
-- Entity merge/fix: "ENISA" -> "European Union Agency for Cybersecurity (ENISA)" (17 rows).
-- Entity merge/fix: "EEAS" -> "European External Action Service (EEAS)" (7 rows).
-- Entity merge/fix: "EDA" -> "European Defence Agency (EDA)" (1 rows).
-- Entity merge/fix: "Court of Justice of the EU" -> "Court of Justice of the European Union" (1 rows).
-- Entity merge/fix: "EU-CyCLONE" -> "EU-CyCLONe" (1 rows).
-- Entity merge/fix: "J-CAT" -> "Joint Cybercrime Action Taskforce (J-CAT)" (1 rows).
-- Entity merge/fix: "MICNET" -> "Military Computer Emergency Response Team Operational Network (MICNET)" (2 rows).
-- Entity merge/fix: "Digital Operational Resilience Act" -> "Digital Operational Resilience Act (Regulation 2022/2554)" (1 rows).
-- Entity merge/fix: "Network Code on sector-specific rules for cybersecurity aspects of cross-border electricity flows ((Delegated Regulation 2024/1366)" -> "Network Code on sector-specific rules for cybersecurity aspects of cross-border electricity flows (Delegated Regulation 2024/1366)" (1 rows).
-- Entity merge/fix: "EU-OSCE cooperaiton" -> "EU-OSCE cooperation" (1 rows).
-- Topic label "Critical infrastructure protection" -> "Critical infrastructure" in `group2` (12 rows).
-- `actor1` empty on 15 rows (all ['Norm E']) -> "Not specified" (decision: author).
-- Type "Institutions and Partnerships" -> "Partnerships" for "Cybersecurity Alert System" in Norm B (same item is "Partnerships" elsewhere).
-- Type "Institutions and Partnerships" -> "Institutions" for "European External Action Service (EEAS)" in Norm C (same item is "Institutions" elsewhere).
-- Added `norms.orientation`: prohibitive ("don't") = norms C, F, K; positive ("do") = all other norms (distinction from the Interface report).
-- No duplicate norm/operationalization/entity links after merging.
+## Steps
+- Read 15 tabs: README, Norms, Lists, Items, Norm A, Norm B, Norm C, Norm D, Norm E, Norm F, Norm G, Norm H, Norm I, Norm J, Norm K.
+- Dropped 5297 empty rows (empty apart from `check`) from the 11 norm tabs.
+- Kept 192 rows from the norm tabs: Norm A 28, Norm B 25, Norm C 17, Norm D 17, Norm E 13, Norm F 14, Norm G 23, Norm H 10, Norm I 22, Norm J 18, Norm K 5.
+- "Lists": 4 type, 7 topic, 7 job, 9 institution, 11 norm.
+- "Norms": 11 norms.
+- "Items": 88 items (13 with a short name, 9 with aliases).
+- Built norms.csv (11 norms), entities.csv (88 items, entity_id = slug of the name, 13 with a short name from "Items") and links.csv (192 links, one per row).
+
+## Errors (0)
+
+None.
+
+## Warnings (0)
+
+None.
