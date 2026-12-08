@@ -301,7 +301,10 @@ test('Methodology: placeholders, computed counts, downloads', async ({ page, req
   await expect(page.locator('.draft-banner')).toBeVisible();
   await expect(page.locator('body')).not.toContainText('[?]');
   await expect(page.locator('#institutions')).toContainText('are not listed as institutions');
-  await expect(page.locator('#version .cutoff')).toHaveText('Data cut-off: [DATA CUT-OFF DATE]'); // v1: no data_version.json
+  await expect(page.locator('#version .cutoff')).toHaveText('Data cut-off: to be confirmed'); // v1: no data_version.json
+  await expect(page.locator('#download .meta-field--licence')).toHaveText('Licence: to be confirmed');
+  await expect(page.locator('#version .meta-field--source_report_version')).toHaveText('Report version: to be confirmed');
+  await expect(page.locator('#download')).not.toContainText('[');
   await expect(page.locator('#preparation')).toContainText('name variants of items were merged'); // v1 text
   await expect(page.locator('.downloads a[href="data/norms_tracker_data_v1.xlsx"]')).toHaveCount(1);
   for (const href of await page.locator('.downloads a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))) {

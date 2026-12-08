@@ -2,6 +2,7 @@
 // topic grid, institution note and dropdown, full norm text. Expected counts come from the fixture CSV.
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { readFileSync } from 'node:fs';
 import { useFixture, fixtureLinks, fixtureNorms, fixtureVersion } from './fixture.js';
 
 const ready = (page) => page.waitForSelector('#app[data-state="ready"]');
@@ -210,7 +211,7 @@ test('methodology with v2 data: contents, v2 text, To confirm boxes, downloads, 
   // 7 job categories and no empty primary job: no “Not specified” sentences
   await expect(page.locator('.meth-body')).toContainText('The professional group the link matters most for: 7 categories.');
   await expect(page.locator('#topics-jobs')).toContainText('The seven topics, seven job categories and the institutions');
-  await expect(page.locator('#topics-jobs .to-confirm')).toContainText('Military and Human rights actor are new');
+  await expect(page.locator('#topics-jobs .to-confirm')).toContainText('Confirmed as intentional by the client: the job categories, including Military and Human rights actor');
   await expect(page.locator('.meth-body')).not.toContainText('Not specified');
   // open points 1–8 of INSTRUCTIONS v2 (source, do-dont, topics-jobs, counts, types, institutions, limits, preparation) + the Commission
   await expect(page.locator('.to-confirm')).toHaveCount(9);
@@ -223,6 +224,32 @@ test('methodology with v2 data: contents, v2 text, To confirm boxes, downloads, 
   await expect(page.locator('#download .cutoff')).toHaveText(`Data cut-off: ${date}`);
   await expect(page.locator('body')).not.toContainText('[?]');
   await expectNoSeriousAxe(page, 'methodology v2');
+});
+
+test('meta.json fields: empty ones read “to be confirmed”, no null, undefined, [?] or empty bracket; filled ones show', async ({ page }) => {
+  await page.goto('./?tab=methodology');
+  await ready(page);
+  await expect(page.locator('#download .meta-field--licence')).toHaveText('Licence: to be confirmed');
+  await expect(page.locator('#download .meta-field--citation')).toHaveText('Citation: to be confirmed');
+  await expect(page.locator('#version .meta-field--source_report_version')).toHaveText('Report version: to be confirmed');
+  await expect(page.locator('#download')).not.toContainText('Placeholder');
+  for (const id of ['download', 'version']) {
+    const text = await page.locator(`#${id}`).innerText();
+    expect(text, id).not.toMatch(/\bnull\b|\bundefined\b|\[/); // no placeholder brackets at all here
+  }
+  const body = await page.locator('.meth-body').innerText();
+  expect(body).not.toMatch(/\bnull\b|\bundefined\b|\[\?\]|\[\s*\]/);
+  await expectNoSeriousAxe(page, 'methodology meta fields');
+
+  // the same page with the fields filled in (test input only; data/meta.json is not touched)
+  const meta = JSON.parse(readFileSync(new URL('../../data/meta.json', import.meta.url), 'utf8'));
+  await page.route('**/data/meta.json', (route) => route.fulfill({ status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ...meta, licence: 'LICENCE X', citation: 'CITATION Y', source_report_version: 'REPORT Z' }) }));
+  await page.reload();
+  await ready(page);
+  await expect(page.locator('#download .meta-field--licence')).toHaveText('Licence: LICENCE X');
+  await expect(page.locator('#download .meta-field--citation')).toHaveText('Citation: CITATION Y');
+  await expect(page.locator('#version .meta-field--source_report_version')).toHaveText('Report version: REPORT Z');
 });
 
 test('norm pop-up shows the full norm text from the data', async ({ page }) => {

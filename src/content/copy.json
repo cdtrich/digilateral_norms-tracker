@@ -269,7 +269,7 @@
         ],
         "confirm": {
           "v1": "how topics and job categories were assigned, by whom, and whether job categories were derived from topics. In the current data almost every norm has the same primary topic and primary job, so the two starting points give nearly the same picture.",
-          "v2": "how topics, job categories and institutions were assigned, by whom, and whether job categories were derived from topics. The job categories Military and Human rights actor are new in this version of the data."
+          "v2": "how topics, job categories and institutions were assigned, by whom, and whether job categories were derived from topics. Confirmed as intentional by the client: the job categories, including Military and Human rights actor, which are new in this version of the data, and the recoding of links to Military."
         }
       },
       {
@@ -361,7 +361,7 @@
           }
         ],
         "confirm": {
-          "v2": "the answers to the open points of the data check (labels, removed rows, recoded rows, institution mappings)."
+          "v2": "the answers to the open points of the data check (labels, recoded rows, institution mappings)."
         }
       },
       {
@@ -380,7 +380,7 @@
         "nav": "Download data",
         "heading": "Download data",
         "paragraphs": [
-          "The data behind the tracker and the R script that prepares it, free to reuse. [Placeholder: licence and citation.]",
+          "The data behind the tracker and the R script that prepares it, free to reuse.",
           {
             "v2": "The workbook is the authors’ source sheet as published. The three CSV files are what the page reads; the cleaning log and the R script show how they were made."
           }
@@ -396,7 +396,17 @@
     ],
     "contents": "Contents",
     "cutoffLabel": "Data cut-off:",
-    "cutoffPlaceholder": "[DATA CUT-OFF DATE]"
+    "cutoffPlaceholder": "to be confirmed",
+    "metaFields": {
+      "_note": "Labels for data/meta.json fields. An empty field (null) shows its label with toBeConfirmed.",
+      "version": "Version",
+      "date": "Date",
+      "contact": "Contact",
+      "source_report_version": "Report version",
+      "licence": "Licence",
+      "citation": "Citation",
+      "toBeConfirmed": "to be confirmed"
+    }
   },
   "dot": {
     "selected": "Selected",
