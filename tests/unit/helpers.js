@@ -4,37 +4,57 @@ import { join, dirname } from 'node:path';
 import { parseDataset } from '../../src/data/load.js';
 import { buildModel } from '../../src/data/model.js';
 
-const dataDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data');
+const testsDir = join(dirname(fileURLToPath(import.meta.url)), '..');
+const dataDir = join(testsDir, '..', 'data');
+const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 
-/** The real dataset from data/ (read-only). */
-export function loadRealRaw() {
-  const read = (f) => readFileSync(join(dataDir, f), 'utf8');
+function loadRaw(dir) {
+  const read = (f) => readFileSync(join(dir, f), 'utf8');
   return {
     ...parseDataset({ norms: read('norms.csv'), entities: read('entities.csv'), links: read('links.csv') }),
-    meta: JSON.parse(read('meta.json')),
+    meta: readJson(join(dataDir, 'meta.json')),
   };
+}
+
+/**
+ * The live dataset in data/ (read-only). It changes whenever the nightly job publishes the client’s sheet,
+ * so tests on it check only structure and consistency, never a typed count (DECISIONS, 2026-12-09).
+ */
+export function loadRealRaw() {
+  return loadRaw(dataDir);
 }
 
 export function loadRealModel() {
   return buildModel(loadRealRaw());
 }
 
-const fixtureDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'v2');
+/** data/data_version.json: the counts the data step wrote, independent of the site’s parser. */
+export function loadRealDataVersion() {
+  return readJson(join(dataDir, 'data_version.json'));
+}
 
 /**
- * The v2 fixture (tests/fixtures/v2: the client's workbook with the 19 listed corrections, built by the
- * data step), with the real meta.json. Used for everything the v1 data in data/ cannot show yet.
+ * The frozen v2 fixture (tests/fixtures/v2: the client’s workbook data_v2-2.xlsx through the data step), with
+ * the real meta.json. Golden values (exact counts) are checked here, so a sheet edit cannot break them.
  */
 export function loadFixtureRaw() {
-  const read = (f) => readFileSync(join(fixtureDir, f), 'utf8');
-  return {
-    ...parseDataset({ norms: read('norms.csv'), entities: read('entities.csv'), links: read('links.csv') }),
-    meta: JSON.parse(readFileSync(join(dataDir, 'meta.json'), 'utf8')),
-  };
+  return loadRaw(join(testsDir, 'fixtures', 'v2'));
 }
 
 export function loadFixtureModel() {
   return buildModel(loadFixtureRaw());
+}
+
+/**
+ * The frozen v1 fixture (tests/fixtures/v1: data/ before the first nightly sync; no institution columns),
+ * for the v1 code path that the site still supports (OPEN-QUESTIONS 30).
+ */
+export function loadV1FixtureRaw() {
+  return loadRaw(join(testsDir, 'fixtures', 'v1'));
+}
+
+export function loadV1FixtureModel() {
+  return buildModel(loadV1FixtureRaw());
 }
 
 /** Small in-memory fixture, CSV text in the same shape as the real files. */
