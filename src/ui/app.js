@@ -99,7 +99,7 @@ export function mountApp({ root, model, copy }) {
   const chipsEl = h('div', { class: 'chips', 'aria-label': 'Active filters', role: 'group' });
   const tableToggle = h('button', { type: 'button', class: 'btn btn--small', 'aria-pressed': 'false', onClick: () => store.set({ table: !store.get().table }) });
   const topbar = h('div', { class: 'topbar' }, crumbs, h('div', { class: 'topbar__right' }, chipsEl, tableToggle));
-  // View 2 count line (BUILD_SPEC 5.6): “k of 196 links” and what the view shows.
+  // View 2 count line (BUILD_SPEC 5.6): “k of N links” (N computed from the data) and what the view shows.
   const countHeading = h('h2', { class: 'count-line__heading', id: 'count-heading', tabindex: '-1' });
   const countText = h('p', { class: 'count-line__text' });
   const countEl = h('div', { class: 'count-line' }, countHeading, countText);

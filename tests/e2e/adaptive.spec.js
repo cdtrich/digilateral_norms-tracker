@@ -1,7 +1,9 @@
 // View 2 (default, adaptive) states V1–V8 (BUILD_SPEC 8): behaviour, golden values in the UI, axe,
 // combobox keyboard pattern, and transitions (DOM after the animation = the layout the logic returns).
+// Runs on the frozen v2 fixture (tests/fixtures/v2), not data/; the v1 institution test uses the v1 fixture.
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { useFixture } from './fixture.js';
 
 const ready = (page) => page.waitForSelector('#app[data-state="ready"]');
 const settled = (page) => page.waitForSelector('.dot-grid[data-animating="false"]');
@@ -29,6 +31,7 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', (e) => errors.push(e.message));
   page.errors = errors;
   page.external = external;
+  await useFixture(page);
 });
 
 test.afterEach(async ({ page }) => {
@@ -42,8 +45,8 @@ test('view 2 is the default; V1 all dots in topic blocks, count line, no chips',
   await expect(page.locator('body')).toHaveAttribute('data-layout', 'adaptive');
   await page.getByRole('button', { name: /Start from topics/ }).click();
   await expect(page).toHaveURL(/\?by=topic$/);
-  await expect(gridDots(page, 'default')).toHaveCount(196);
-  await expect(page.locator('#count-heading')).toHaveText('196 links');
+  await expect(gridDots(page, 'default')).toHaveCount(192);
+  await expect(page.locator('#count-heading')).toHaveText('192 links');
   await expect(page.locator('.chip')).toHaveCount(0);
   await expect(page.getByLabel('Find an item')).toBeVisible();
   await expect(page.getByLabel('Show non-matching dots')).not.toBeChecked();
@@ -63,7 +66,7 @@ test('V2 combobox: grouped suggestions with counts, “show all” row, keyboard
   await expect(list.locator('.combo__option:not(.combo__all)')).toHaveCount(4);
   await expect(list.locator('.combo__all')).toHaveText('Show all 4 matches for “commission” as a list');
   await expect(list.getByRole('option', { name: /Technical Implementation Guidance/ })).toContainText('2 links');
-  await expect(gridDots(page, 'default')).toHaveCount(196); // dots unchanged while typing
+  await expect(gridDots(page, 'default')).toHaveCount(192); // dots unchanged while typing
   await expectNoSeriousAxe(page, 'V2');
 
   await box.press('ArrowDown');
@@ -80,11 +83,11 @@ test('V2 combobox: grouped suggestions with counts, “show all” row, keyboard
   await expect(list.locator('.combo__group')).toHaveText(['Policies']);
   await box.press('Escape');
 
-  // ArrowDown on an empty box lists all 91 items
+  // ArrowDown on an empty box lists all 88 items
   await box.fill('');
   await page.locator('#f-type').selectOption('');
   await box.press('ArrowDown');
-  await expect(list.locator('.combo__option')).toHaveCount(91);
+  await expect(list.locator('.combo__option')).toHaveCount(88);
 });
 
 test('combobox: picking sets the item chip; Enter without a highlight searches; “show all” lists', async ({ page }) => {
@@ -110,33 +113,33 @@ test('combobox: picking sets the item chip; Enter without a highlight searches; 
   await expect(page.locator('.result-row')).toHaveCount(2);
 });
 
-test('V3 topic chosen: a lens; 95 of 196, all dots stay, the block is highlighted; secondary switch', async ({ page }) => {
+test('V3 topic chosen: a lens; 93 of 192, all dots stay, the block is highlighted; secondary switch', async ({ page }) => {
   await page.goto(`./?by=topic&${STAB}`);
   await ready(page);
-  await expect(page.locator('#count-heading')).toHaveText('95 of 196 links');
-  await expect(page.locator('.count-line__text')).toContainText('All 196 links stay in their topic blocks');
-  await expect(gridDots(page)).toHaveCount(196);
-  await expect(gridDots(page, 'full')).toHaveCount(30);
-  await expect(gridDots(page, 'partial')).toHaveCount(65);
-  await expect(gridDots(page, 'none')).toHaveCount(101);
+  await expect(page.locator('#count-heading')).toHaveText('93 of 192 links');
+  await expect(page.locator('.count-line__text')).toContainText('All 192 links stay in their topic blocks');
+  await expect(gridDots(page)).toHaveCount(192);
+  await expect(gridDots(page, 'full')).toHaveCount(37);
+  await expect(gridDots(page, 'partial')).toHaveCount(56);
+  await expect(gridDots(page, 'none')).toHaveCount(99);
   await expect(page.locator('.block--current .block__title-btn')).toHaveText('Stability and security');
   await expect(page.locator('.block--dimmed')).toHaveCount(6);
   await expect(page.locator('.matrix')).toHaveCount(0); // matrix on the landing view only
-  await expect(page.locator('[aria-live]')).toHaveText('95 of 196 links match: topic Stability and security.');
+  await expect(page.locator('[aria-live]')).toHaveText('93 of 192 links match: topic Stability and security.');
   await expectNoSeriousAxe(page, 'V3');
 
   await page.getByLabel('Include secondary matches').uncheck();
   await expect(page).toHaveURL(/sec=0/);
   await expect(gridDots(page, 'partial')).toHaveCount(0);
-  await expect(gridDots(page, 'full')).toHaveCount(30);
+  await expect(gridDots(page, 'full')).toHaveCount(37);
 });
 
 test('V4 item + topic: EEAS in Stability lights up in the topic grid; without the topic, 8 cards', async ({ page }) => {
   await page.goto(`./?by=topic&item=${EEAS}&${STAB}`);
   await ready(page);
-  await expect(page.locator('#count-heading')).toHaveText('8 of 196 links');
+  await expect(page.locator('#count-heading')).toHaveText('8 of 192 links');
   await expect(page.locator('.chip')).toHaveText(['Item: EEAS×', 'Topic: Stability & security×']);
-  await expect(gridDots(page)).toHaveCount(196);
+  await expect(gridDots(page)).toHaveCount(192);
   await expect(gridDots(page, 'full')).toHaveCount(6);
   await expect(gridDots(page, 'partial')).toHaveCount(2);
   await expect(page.locator('#panel-title')).toHaveText('European External Action Service (EEAS)');
@@ -150,10 +153,10 @@ test('V4 item + topic: EEAS in Stability lights up in the topic grid; without th
 test('V5 one item: ENISA, 18 dots by norm, tooltip on hover', async ({ page }) => {
   await page.goto(`./?item=${ENISA}`);
   await ready(page);
-  await expect(page.locator('#count-heading')).toHaveText('18 of 196 links');
+  await expect(page.locator('#count-heading')).toHaveText('18 of 192 links');
   await expect(gridDots(page, 'full')).toHaveCount(18);
   await expect(page.locator('article.card')).toHaveCount(0);
-  expect(await groupHeaders(page)).toEqual({ A: '2 of 28', B: '2 of 27', C: '1 of 17', G: '3 of 23', H: '1 of 10', I: '3 of 22', J: '6 of 18' });
+  expect(await groupHeaders(page)).toEqual({ A: '2 of 28', B: '2 of 25', C: '1 of 17', G: '3 of 23', H: '1 of 10', I: '3 of 22', J: '6 of 18' });
   await gridDots(page).first().hover();
   await expect(page.locator('.tooltip')).toContainText('European Union Agency for Cybersecurity (ENISA)');
   await expect(page.locator('.panel__summary')).toHaveText('18 links across 7 of the 11 norms');
@@ -165,7 +168,7 @@ test('V6 Commission search: list mode with the note, the four items’ links sho
   await ready(page);
   await expect(page.locator('#panel-title')).toHaveText('4 items match “Commission”');
   await expect(page.locator('.panel .commission-note')).toBeVisible();
-  await expect(page.locator('#count-heading')).toHaveText('5 of 196 links');
+  await expect(page.locator('#count-heading')).toHaveText('5 of 192 links');
   await expect(page.locator('article.card')).toHaveCount(5);
   await expect(page.locator('article.card .card__item')).toHaveCount(5); // item names on cards when no item is chosen
   await expectNoSeriousAxe(page, 'V6');
@@ -174,13 +177,13 @@ test('V6 Commission search: list mode with the note, the four items’ links sho
   await expect(page.locator('article.card')).toHaveCount(1);
 });
 
-test('V7 show non-matching dots: fixed blocks, all 196 dots, non-matches pale', async ({ page }) => {
+test('V7 show non-matching dots: fixed blocks, all 192 dots, non-matches pale', async ({ page }) => {
   await page.goto(`./?by=topic&${STAB}`);
   await ready(page);
   await page.getByLabel('Show non-matching dots').check();
   await expect(page).toHaveURL(/non=1/);
-  await expect(gridDots(page)).toHaveCount(196);
-  await expect(gridDots(page, 'none')).toHaveCount(101);
+  await expect(gridDots(page)).toHaveCount(192);
+  await expect(gridDots(page, 'none')).toHaveCount(99);
   await expect(page.locator('.dot-grid .block')).toHaveCount(7);
   await expect(page.locator('.legend:visible')).toContainText('No match (shown because “Show non-matching dots” is on)');
   await expectNoSeriousAxe(page, 'V7');
@@ -193,24 +196,25 @@ test('topic block titles are clickable and highlight the topic; no block counts'
   await expect(page.locator('.matrix')).toBeVisible();
   await page.getByRole('button', { name: 'Stability and security. Highlight this topic' }).click();
   await expect(page).toHaveURL(/topic=Stability\+and\+security/);
-  await expect(page.locator('#count-heading')).toHaveText('95 of 196 links');
+  await expect(page.locator('#count-heading')).toHaveText('93 of 192 links');
   await expect(page.locator('.block--current')).toHaveCount(1);
   await page.getByRole('button', { name: 'Stability and security. Highlight this topic' }).click();
   await expect(page).not.toHaveURL(/topic=/);
 });
 
-test('job lens: topic blocks stay, all 196 dots, the job’s links light up', async ({ page }) => {
+test('job lens: topic blocks stay, all 192 dots, the job’s links light up', async ({ page }) => {
   await page.goto('./?by=job&job=Diplomat');
   await ready(page);
   await expect(page.locator('.dot-grid .block')).toHaveCount(7);
-  await expect(gridDots(page)).toHaveCount(196);
-  await expect(gridDots(page, 'full')).toHaveCount(30);
-  await expect(gridDots(page, 'partial')).toHaveCount(63);
+  await expect(gridDots(page)).toHaveCount(192);
+  await expect(gridDots(page, 'full')).toHaveCount(36);
+  await expect(gridDots(page, 'partial')).toHaveCount(49);
   await expect(page.locator('article.card')).toHaveCount(0);
   await expectNoSeriousAxe(page, 'job lens');
 });
 
 test('explore by institution with the v1 data: no institution columns, a visible note, the grid stays usable', async ({ page }) => {
+  await useFixture(page, 'v1');
   await page.goto('./');
   await ready(page);
   await page.getByRole('button', { name: /How is it relevant to my institution/ }).click();
@@ -227,7 +231,7 @@ test('Clear all returns to all dots and keeps the display options', async ({ pag
   await ready(page);
   await page.getByRole('button', { name: 'Clear all' }).click();
   await expect(page).toHaveURL(/\?by=topic&sec=0$/);
-  await expect(gridDots(page, 'default')).toHaveCount(196);
+  await expect(gridDots(page, 'default')).toHaveCount(192);
   await expect(page.getByLabel('Find an item')).toHaveValue('');
 });
 
@@ -241,14 +245,14 @@ test('a dot click chooses its item; Escape closes the panel and clears the item'
   await expect(page.locator('article.card')).toHaveCount(8);
   await page.keyboard.press('Escape');
   await expect(page).not.toHaveURL(/item=/);
-  await expect(gridDots(page)).toHaveCount(43); // links per type: Institutions 43
+  await expect(gridDots(page)).toHaveCount(39); // links per type: Institutions 39
 });
 
 test('view 1 stays available and ignores view 2 options', async ({ page }) => {
   await page.goto(`./?view=1&by=topic&${STAB}&non=1`);
   await ready(page);
   await expect(page.locator('body')).toHaveAttribute('data-layout', 'fixed');
-  await expect(page.locator('button.dot')).toHaveCount(196);
+  await expect(page.locator('button.dot')).toHaveCount(192);
   await expect(page.getByLabel('Show non-matching dots')).toBeHidden();
   await expect(page.getByLabel('Search items or institutions')).toBeVisible();
 });
@@ -256,7 +260,7 @@ test('view 1 stays available and ignores view 2 options', async ({ page }) => {
 test.describe('V8 mobile', () => {
   test.use({ viewport: { width: 390, height: 844 } });
   test('adaptive groups as a list, rows open into cards, cards for small sets', async ({ page }) => {
-    // Institutions (43 links): grouped by topic (rows), then norm (sub-rows), then the links as cards.
+    // Institutions (39 links): grouped by topic (rows), then norm (sub-rows), then the links as cards.
     await page.goto('./?by=topic&type=Institutions');
     await ready(page);
     await expect(page.locator('.dot-grid')).toHaveCount(0);

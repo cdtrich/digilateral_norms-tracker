@@ -37,7 +37,7 @@ If a command here differs from `package.json`, `package.json` wins; fix this sec
 ## Conventions
 
 - Vanilla JS, ES modules. D3 only as the vendored modules.
-- Matching, search, grouping and totals are pure functions in `src/logic/`; UI code only renders state. Every rule in the spec's section 5 has a unit test, and the golden values (spec 4.5) are tested against the real data.
+- Matching, search, grouping and totals are pure functions in `src/logic/`; UI code only renders state. Every rule in the spec's section 5 has a unit test. Golden values (exact counts) are tested on the frozen fixtures in `tests/fixtures/`, never on `data/`, which the nightly sync changes; tests on `data/` check consistency only and derive every expected value from the files.
 - One store (`src/logic/state.js`), mirrored in the URL query string (`view`, `item`, `q`, `topic`, `job`, `institution`, `norm`, `type`, `sec`, `non`, ...). Unknown values are ignored and logged.
 - Presentation choices (short labels, order, colors, card threshold, durations) go in `src/config.js`; copy goes in `src/content/copy.json`. Neither is written back to data.
 - Relative paths everywhere, so the site works at any subdomain or path.
