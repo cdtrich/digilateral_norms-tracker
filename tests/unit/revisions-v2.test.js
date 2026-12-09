@@ -1,6 +1,7 @@
 // INSTRUCTIONS v2 / hand-off step 5: tile rows, topic / job / institution lenses on the topic grid, matrix on
-// the landing view only, the v2 columns (full_text, institution_*). v1 behaviour runs on data/, everything
-// that needs the v2 columns on the fixture (tests/fixtures/v2). Golden values are independent counts.
+// the landing view only, the v2 columns (full_text, institution_*). v1 behaviour runs on the frozen v1 fixture
+// (tests/fixtures/v1), everything that needs the v2 columns on the v2 fixture (tests/fixtures/v2), never on
+// data/. Golden values are independent counts.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseQuery, isLens, criteriaOf, DEFAULT_STATE } from '../../src/logic/state.js';
@@ -11,11 +12,11 @@ import { buildModel } from '../../src/data/model.js';
 import { validateDataset } from '../../src/data/validate.js';
 import { parseDataset, hasInstitutionColumns } from '../../src/data/load.js';
 import { INSTITUTIONS, TOPICS, JOBS, TYPES, JOB_NOT_SPECIFIED } from '../../src/config.js';
-import { loadRealModel, loadRealRaw, loadFixtureModel, loadFixtureRaw } from './helpers.js';
+import { loadV1FixtureModel, loadV1FixtureRaw, loadFixtureModel, loadFixtureRaw } from './helpers.js';
 import { readFileSync } from 'node:fs';
 
 const copy = JSON.parse(readFileSync(new URL('../../src/content/copy.json', import.meta.url), 'utf8'));
-const m1 = loadRealModel();
+const m1 = loadV1FixtureModel();
 const m2 = loadFixtureModel();
 const S = (patch) => ({ ...DEFAULT_STATE, ...patch });
 const count = (v, status) => [...v.statusById.values()].filter((s) => s === status).length;
@@ -25,9 +26,9 @@ const STAB = 'Stability and security';
 // ── data: v2 columns ───────────────────────────────────────────────────────────────────────────────
 test('fixture passes validation; v1 data (no institution columns) passes too', () => {
   assert.deepEqual(validateDataset(loadFixtureRaw()), []);
-  assert.deepEqual(validateDataset(loadRealRaw()), []);
+  assert.deepEqual(validateDataset(loadV1FixtureRaw()), []);
   assert.equal(hasInstitutionColumns(loadFixtureRaw()), true);
-  assert.equal(hasInstitutionColumns(loadRealRaw()), false);
+  assert.equal(hasInstitutionColumns(loadV1FixtureRaw()), false);
   assert.equal(m2.hasInstitutions, true);
   assert.equal(m1.hasInstitutions, false);
   assert.deepEqual(m1.institutions, []);
@@ -220,7 +221,7 @@ import { forData } from '../../src/ui/dom.js';
 import { formatIsoDate } from '../../src/ui/methodology.js';
 
 test('data generation: v1 without institution columns, v2 with them; downloads follow it', () => {
-  assert.equal(dataGeneration(loadRealRaw()), 'v1');
+  assert.equal(dataGeneration(loadV1FixtureRaw()), 'v1');
   assert.equal(dataGeneration(loadFixtureRaw()), 'v2');
   assert.equal(m1.generation, 'v1');
   assert.equal(m2.generation, 'v2');
@@ -235,7 +236,7 @@ test('v2 data needs data_version.json with a cut-off date (when supplied, like m
   assert.deepEqual(validateDataset({ ...raw, dataVersion: { cutoff_date: '2026-12-05' } }), []);
   for (const bad of [null, {}, { cutoff_date: '5 Dec 2026' }])
     assert.deepEqual(validateDataset({ ...raw, dataVersion: bad }).map((p) => p.code), ['bad-data-version']);
-  assert.deepEqual(validateDataset({ ...loadRealRaw(), dataVersion: null }), []); // v1: not needed
+  assert.deepEqual(validateDataset({ ...loadV1FixtureRaw(), dataVersion: null }), []); // v1: not needed
 });
 
 test('the Commission stays a valid institution value (URL, matching) without tile or dropdown entry', () => {
