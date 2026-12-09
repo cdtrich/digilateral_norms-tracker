@@ -192,5 +192,5 @@ export const MOTION = Object.freeze({
   enterDelay: 300,
   enter: 200,
   mobileFade: 150,
-  easing: "cubic-bezier(0.2, 0.7, 0.3, 1)", // ease-out
+  easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", // homepage --ease-out (tokens.css)
 });

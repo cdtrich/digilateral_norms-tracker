@@ -4,6 +4,7 @@ import { fetchDataset } from './data/load.js';
 import { validateDataset, summarize } from './data/validate.js';
 import { buildModel } from './data/model.js';
 import { mountApp } from './ui/app.js';
+import { initChrome } from './ui/chrome.js';
 
 function showBanner(title, messages) {
   const el = document.getElementById('data-banner');
@@ -35,6 +36,7 @@ async function boot() {
   const model = buildModel(raw);
   const root = document.getElementById('app');
   mountApp({ root, model, copy });
+  initChrome();
   root.dataset.state = 'ready';
 }
 

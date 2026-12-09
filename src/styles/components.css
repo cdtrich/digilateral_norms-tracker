@@ -5,13 +5,22 @@
   flex-wrap: wrap;
   gap: 8px 32px;
   padding: 18px 40px;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--line);
+  /* Sticky with a blurred backdrop, as on the homepage (desktop and tablet; scrolls away on mobile).
+     --header-h is set by src/ui/chrome.js so sticky columns stay below it. */
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgb(255 255 255 / 0.88);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 .site-title {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 34px;
   line-height: 1.1;
+  letter-spacing: -0.03em;
   color: var(--electric-blue);
   text-decoration: none;
 }
@@ -25,6 +34,10 @@
   padding: 6px 2px;
   border-bottom: 3px solid transparent;
   font-size: 18px;
+  transition: border-color 0.2s ease, color var(--dur-color) var(--ease-out);
+}
+.tab:hover {
+  border-bottom-color: var(--rule);
 }
 .tab[aria-current="page"] {
   border-bottom-color: var(--electric-blue);
@@ -69,9 +82,11 @@
   background: var(--electric-blue);
   color: var(--white);
   border: 3px solid var(--electric-blue);
+  border-radius: var(--radius);
 }
-.question-card:hover {
-  background: var(--sunglow);
+/* Hover keeps its colours (Sunglow fill, Electric Blue text, 7.2:1); the fill now grows from the pointer. */
+.question-card:hover,
+.question-card:focus-visible {
   border-color: var(--sunglow);
   color: var(--electric-blue);
 }
@@ -125,6 +140,8 @@
 .seg {
   display: flex;
   border: 2px solid var(--electric-blue);
+  border-radius: 99px;
+  overflow: hidden;
 }
 .seg__btn {
   flex: 1;
@@ -133,6 +150,10 @@
   background: var(--white);
   color: var(--electric-blue);
   font-size: 17px;
+  transition: color var(--dur-color) var(--ease-out), background-color var(--dur-color) var(--ease-out);
+}
+.seg__btn:focus-visible {
+  outline-offset: -5px;
 }
 .seg__btn[aria-pressed="true"] {
   background: var(--electric-blue);
@@ -173,18 +194,70 @@ button.filter-toggle {
 /* ---------- Buttons ---------- */
 .btn {
   border: 1.5px solid var(--electric-blue);
+  border-radius: 99px;
   background: var(--white);
   color: var(--electric-blue);
-  padding: 8px 14px;
+  padding: 8px 18px;
   text-decoration: none;
   display: inline-block;
 }
 .btn--small {
-  padding: 4px 10px;
+  padding: 4px 12px;
   font-size: 14px;
 }
 .btn[aria-pressed="true"] {
   background: var(--electric-blue);
+  color: var(--white);
+}
+
+/* Cursor-origin circular fill (homepage signature). The circle grows from the pointer
+   (--x/--y, set by src/ui/chrome.js; from the centre on touch and keyboard focus).
+   The fill carries no meaning: text and aria-pressed say the same without it. */
+.btn,
+.tile,
+.question-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  --fill: var(--electric-blue);
+  transition: color var(--dur-color) var(--ease-out), border-color 0.2s ease;
+}
+.question-card {
+  --fill: var(--sunglow);
+}
+.btn[aria-pressed="true"],
+.tile[aria-pressed="true"] {
+  --fill: var(--brand-blue-hover);
+}
+.btn::before,
+.tile::before,
+.question-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: var(--x, 50%);
+  top: var(--y, 50%);
+  width: 220%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: var(--fill);
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform var(--dur-fill-out) var(--ease-out);
+  pointer-events: none;
+}
+.btn:hover::before,
+.btn:focus-visible::before,
+.tile:hover::before,
+.tile:focus-visible::before,
+.question-card:hover::before,
+.question-card:focus-visible::before {
+  transform: translate(-50%, -50%) scale(1);
+  transition: transform var(--dur-fill-in) var(--ease-inout);
+}
+.btn:hover,
+.btn:focus-visible,
+.tile:hover,
+.tile:focus-visible {
   color: var(--white);
 }
 .linklike {
@@ -249,6 +322,12 @@ button.filter-toggle {
   border: 0;
   background: var(--electric-blue);
   vertical-align: middle;
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+  transition:
+    background-color var(--dur-state) var(--ease-out),
+    box-shadow var(--dur-state) var(--ease-out),
+    outline-color var(--dur-state) var(--ease-out);
 }
 .dot[data-status="full"] {
   background: var(--sunglow);
@@ -334,10 +413,12 @@ button.dot:focus-visible {
   background: var(--sunglow);
   color: var(--jet);
   border: 1.5px solid var(--jet);
+  border-radius: 99px;
   padding: 4px 4px 4px 12px;
 }
 .chip__x {
   border: 0;
+  border-radius: 99px;
   background: none;
   font-size: 18px;
   line-height: 1;
@@ -346,6 +427,9 @@ button.dot:focus-visible {
 }
 
 /* ---------- Dot grid ---------- */
+.view-host {
+  transition: opacity var(--dur-state) var(--ease-out);
+}
 .view-host.is-faded {
   opacity: 0.35;
 }
@@ -365,6 +449,7 @@ button.dot:focus-visible {
   background: var(--block-bg);
   border: 1px solid var(--block-border);
   padding: 14px 14px 18px;
+  transition: background-color var(--dur-state) var(--ease-out), border-color var(--dur-state) var(--ease-out);
 }
 .block__head {
   display: flex;
@@ -549,9 +634,10 @@ button.dot:focus-visible {
   gap: 8px;
   align-items: baseline;
   border: 1.5px solid var(--electric-blue);
+  border-radius: 99px;
   background: var(--white);
   color: var(--electric-blue);
-  padding: 6px 12px;
+  padding: 6px 14px;
 }
 .tile[aria-pressed="true"] {
   background: var(--electric-blue);
@@ -621,6 +707,7 @@ tr.is-dont .matrix__rowhead {
   border: 0;
   background: var(--pale-blue);
   color: var(--jet);
+  transition: background-color var(--dur-state) var(--ease-out), box-shadow var(--dur-state) var(--ease-out);
 }
 .matrix__btn[data-hit="full"] {
   background: var(--sunglow);
@@ -647,11 +734,21 @@ tr.is-dont .matrix__rowhead {
 /* ---------- Panel ---------- */
 .panel {
   position: sticky;
-  top: 16px;
-  max-height: calc(100vh - 32px);
+  top: calc(var(--header-h, 0px) + 16px);
+  max-height: calc(100vh - var(--header-h, 0px) - 32px);
   overflow: auto;
   border: 1px solid var(--jet);
   background: var(--white);
+}
+/* Slides in when it opens (homepage menu-panel easing); switching items inside it does not replay.
+   Movement only, no fade: text keeps full contrast throughout. */
+.panel:not([hidden]) {
+  animation: panel-in var(--dur-panel) var(--ease-inout);
+}
+@keyframes panel-in {
+  from {
+    transform: translateX(32px);
+  }
 }
 .panel__inner {
   padding: 24px;
@@ -869,7 +966,7 @@ tr.is-dont .matrix__rowhead {
 }
 .meth-nav {
   position: sticky;
-  top: 16px;
+  top: calc(var(--header-h, 0px) + 16px);
   align-self: start;
   border-top: 1px solid var(--rule);
   padding-top: 8px;
@@ -893,6 +990,8 @@ tr.is-dont .matrix__rowhead {
 }
 .meth-title {
   font-size: 40px;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
   color: var(--electric-blue);
   margin-bottom: 24px;
 }
@@ -903,7 +1002,7 @@ tr.is-dont .matrix__rowhead {
 }
 .meth-section {
   margin-top: 36px;
-  scroll-margin-top: 16px;
+  scroll-margin-top: calc(var(--header-h, 0px) + 16px);
 }
 .meth-section h2 {
   font-size: 24px;
@@ -1100,6 +1199,7 @@ button.card-group__title {
   background: var(--white);
   padding: 14px 16px;
   cursor: pointer;
+  transition: box-shadow var(--dur-state) var(--ease-out);
 }
 .card--partial {
   border-style: dashed;
@@ -1193,6 +1293,11 @@ button.card-group__title {
     z-index: 40;
     box-shadow: -8px 0 24px rgb(0 0 0 / 0.18);
   }
+  @keyframes panel-in {
+    from {
+      transform: translateX(100%);
+    }
+  }
   .site-header {
     padding: 14px 24px;
   }
@@ -1211,6 +1316,7 @@ button.card-group__title {
   .site-header {
     padding: 12px 16px;
     gap: 6px 20px;
+    position: static;
   }
   .site-title {
     font-size: 26px;

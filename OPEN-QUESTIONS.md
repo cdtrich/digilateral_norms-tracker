@@ -67,3 +67,9 @@
 40. **Institution coding changed in v2-2 besides the jobs** (client's edits, kept as supplied): link 89 (norm E) first institution EEAS → European Commission, second Commission → EEAS; link 160 (norm I) first ENISA → European Commission, second Commission → empty; link 161 (norm I) second Commission → empty; second institution added on links 88 and 93 (EDPS), 90 and 97 (EEAS), 96 (Europol). For information only; the page computes every count.
 
 **Answered 2026-12-08 (see DECISIONS):** the Military recode and the 7 job categories are intentional (38; the “recoded rows” of the data check, as far as they concern Military); removing the European Court of Human Rights row from norm E is deliberate, with no note (29, that item). Everything else in the data check (labels, other recoded rows, institution mappings) stays open.
+
+## Raised with the homepage design tokens (2026-12-09)
+
+41. **Body weight:** the homepage sets body text in Roboto 400, the tracker in Roboto Light 300 (CLAUDE.md, BUILD_SPEC). Kept at 300. Switch to 400 to match the homepage? That needs the 400 woff2 files in `fonts/`.
+42. **Yellow on the question cards:** their hover fill is Sunglow (commit “card hover yellow”, 2026-12-06, kept as is), while CLAUDE.md rule 7 says yellow means only “matches the current search or filter”. An earlier DECISIONS entry says the hover is Jet. Which one?
+43. **Homepage details not verified:** whether the homepage honours `prefers-reduced-motion`, its pointer script and the `land` keyframe. The tracker's fill handler was written from the CSS hooks alone. Check against the homepage source repository if it is available.

@@ -60,6 +60,21 @@
   --rule: #d6d6d6;
   --muted: #595959; /* 7:1 on white */
 
+  /* From the digilateral homepage (Claude/DESIGN_TOKENS_from_homepage.md, 2026-12-09). */
+  --brand-blue-hover: #0029cc; /* hover fill of blue buttons: 8.6:1 with white text */
+  --paper: #f3f4f8;
+  --line: rgb(51 51 51 / 0.12); /* decorative rules only (header edge); not for control borders */
+  --radius: 0.625rem;
+
+  /* Motion (homepage easings and durations). Reduced motion: base.css drops every transition. */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1); /* hovers, color changes, state cross-fades */
+  --ease-inout: cubic-bezier(0.65, 0, 0.25, 1); /* larger movements: panel slide, fill growing */
+  --dur-state: 0.25s; /* dot fill, ring and opacity */
+  --dur-color: 0.35s; /* text color on buttons and toggles */
+  --dur-fill-in: 0.45s;
+  --dur-fill-out: 0.35s;
+  --dur-panel: 0.45s;
+
   --font-display: "Roboto Slab", Georgia, serif;
   --font-body: "Roboto", system-ui, sans-serif;
 
