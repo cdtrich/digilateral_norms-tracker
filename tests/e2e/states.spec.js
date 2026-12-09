@@ -1,6 +1,8 @@
 // View 1 (?view=1) states S0–S7 (BUILD_SPEC 8): behaviour, golden values in the UI, and axe (zero serious/critical).
+// Runs on the frozen v2 fixture (tests/fixtures/v2), not data/; tests of the v1 code path switch to the v1 fixture.
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { useFixture, fixtureText, fixtureLinks } from './fixture.js';
 
 const ready = (page) => page.waitForSelector('#app[data-state="ready"]');
 
@@ -17,6 +19,7 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', (e) => errors.push(e.message));
   page.errors = errors;
   page.external = external;
+  await useFixture(page);
 });
 
 test.afterEach(async ({ page }) => {
@@ -36,7 +39,7 @@ test('S0 opening → S1 topic exploration', async ({ page }) => {
   await page.getByRole('button', { name: /Start from topics/ }).click();
   await expect(page).toHaveURL(/\?view=1&by=topic$/);
   await expect(page.getByRole('heading', { name: 'Norms by topic' })).toBeVisible();
-  await expect(page.locator('button.dot[data-status="default"]')).toHaveCount(196);
+  await expect(page.locator('button.dot[data-status="default"]')).toHaveCount(192);
   await expectNoSeriousAxe(page, 'S1');
 });
 
@@ -50,8 +53,8 @@ test('S1 block counts are computed from the data (in the title label; no visible
       return [btn.textContent, Number(btn.getAttribute('aria-label').match(/, (\d+) links/)[1])];
     })));
   expect(counts).toEqual({
-    'Incident response and management': 54, 'Critical infrastructure': 37, 'Stability and security': 30,
-    'Supply chain security': 22, 'Cybercrime and terrorism': 20, 'Vulnerability disclosure': 18, 'Human rights and privacy': 15,
+    'Incident response and management': 50, 'Critical infrastructure': 32, 'Stability and security': 37,
+    'Supply chain security': 22, 'Cybercrime and terrorism': 20, 'Vulnerability disclosure': 18, 'Human rights and privacy': 13,
   });
   // DON’T groups carry a tag with text and a dark top edge, not colour alone
   await expect(page.locator('.norm-group--dont .tag--dont').first()).toHaveText('DON’T');
@@ -66,10 +69,10 @@ test('S2 job lens: chips, full vs ring, matrix by job', async ({ page }) => {
   await expect(diplomat.locator('.tile__count')).toHaveCount(0); // no counts on tiles
   await diplomat.click();
   await expect(diplomat).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('button.dot[data-status="full"]')).toHaveCount(30);
-  await expect(page.locator('button.dot[data-status="partial"]')).toHaveCount(63);
+  await expect(page.locator('button.dot[data-status="full"]')).toHaveCount(36);
+  await expect(page.locator('button.dot[data-status="partial"]')).toHaveCount(49);
   await expect(page.locator('#f-job')).toHaveValue('Diplomat');
-  await expect(page.locator('[aria-live]')).toContainText('93 links match');
+  await expect(page.locator('[aria-live]')).toContainText('85 links match');
   await expectNoSeriousAxe(page, 'S2');
 });
 
@@ -97,7 +100,7 @@ test('S3 search ENISA and the empty state', async ({ page }) => {
   await expect(page.locator('.panel__summary')).toHaveText('18 links across 7 of the 11 norms');
   await page.getByLabel('Search items or institutions').fill('zzzz');
   await expect(page.locator('#panel-title')).toHaveText('No item matches “zzzz”. Try a short name such as NIS2 or ENISA.');
-  await expect(page.locator('button.dot[data-status="none"]')).toHaveCount(196);
+  await expect(page.locator('button.dot[data-status="none"]')).toHaveCount(192);
 });
 
 test('S4 Commission search: 4 results and the note', async ({ page }) => {
@@ -105,7 +108,7 @@ test('S4 Commission search: 4 results and the note', async ({ page }) => {
   await ready(page);
   await expect(page.locator('#panel-title')).toHaveText('4 items match “Commission”');
   await expect(page.locator('.result-row')).toHaveCount(4);
-  await expect(page.locator('.panel .commission-note')).toContainText('Why so few results for the Commission?');
+  await expect(page.locator('.panel .commission-note')).toContainText('Where is the European Commission?'); // v2 copy
   await expect(page.locator('.result-row', { hasText: 'European Commission' })).toContainText('1 link · Norm I');
   await expectNoSeriousAxe(page, 'S4');
   // Enter selects the first result
@@ -131,7 +134,7 @@ test('selecting with no filter dims every other dot; with a filter the item gets
   await page.goto('./?view=1&by=topic&item=european-union-agency-for-cybersecurity-enisa');
   await ready(page);
   await expect(page.locator('button.dot[data-status="default"]')).toHaveCount(18);
-  await expect(page.locator('button.dot[data-status="none"]')).toHaveCount(178);
+  await expect(page.locator('button.dot[data-status="none"]')).toHaveCount(174);
   await expect(page.locator('button.dot.is-selected')).toHaveCount(0);
   // labels keep the real status: no “no match” without a filter
   await expect(page.locator('button.dot[data-status="none"]').first()).not.toHaveAttribute('aria-label', /No match/);
@@ -197,7 +200,7 @@ test('arrow keys move within a norm group', async ({ page }) => {
 test('S6 block focus with breadcrumb; Escape goes up', async ({ page }) => {
   await page.goto('./?view=1&by=topic');
   await ready(page);
-  await page.getByRole('button', { name: /^Incident response and management, 54 links/ }).click();
+  await page.getByRole('button', { name: /^Incident response and management, 50 links/ }).click();
   await expect(page.locator('.block-focus__title')).toContainText('Incident response and management');
   await page.getByRole('button', { name: /^Norm B, do/ }).click();
   await page.getByRole('button', { name: /^Legislation, 9 links/ }).click();
@@ -221,11 +224,12 @@ test('matrix on the landing view only: a cell sets norm and topic and the matrix
   await page.getByRole('button', { name: 'Clear all' }).click();
   await expect(page.locator('.matrix')).toBeVisible();
   // drilling into a block hides it too
-  await page.getByRole('button', { name: /^Incident response and management, 54 links/ }).click();
+  await page.getByRole('button', { name: /^Incident response and management, 50 links/ }).click();
   await expect(page.locator('.matrix')).toHaveCount(0);
 });
 
 test('explore by institution (view 1) with the v1 data: note instead of tiles, grid shown, filters stay', async ({ page }) => {
+  await useFixture(page, 'v1');
   await page.goto('./?view=1');
   await ready(page);
   await page.getByRole('button', { name: /How is it relevant to my institution/ }).click();
@@ -253,7 +257,8 @@ test('legend across the top, footer link, norm pop-up with the full title', asyn
   const pop = page.getByRole('dialog');
   await expect(pop).toBeVisible();
   await expect(pop.locator('.norm-pop__title')).toBeFocused();
-  await expect(pop.locator('.norm-pop__text.placeholder')).toBeVisible(); // no norm text in the data yet
+  await expect(pop.locator('.norm-pop__text')).toBeVisible(); // the full text from the data (v2-tiles.spec checks it)
+  await expect(pop.locator('.norm-pop__text.placeholder')).toHaveCount(0);
   await expectNoSeriousAxe(page, 'norm pop-up');
   await page.keyboard.press('Escape');
   await expect(pop).toBeHidden();
@@ -266,7 +271,7 @@ test('legend across the top, footer link, norm pop-up with the full title', asyn
 test('View as table is a real table with every link', async ({ page }) => {
   await page.goto('./?view=1&by=topic&table=1&q=ENISA');
   await ready(page);
-  await expect(page.locator('.link-table tbody tr')).toHaveCount(196);
+  await expect(page.locator('.link-table tbody tr')).toHaveCount(192);
   await expect(page.locator('.link-table tbody tr[data-status="full"]')).toHaveCount(18);
   await expectNoSeriousAxe(page, 'table');
 });
@@ -287,10 +292,12 @@ test('Clear all resets criteria and keeps the starting point', async ({ page }) 
   await ready(page);
   await page.getByRole('button', { name: 'Clear all' }).click();
   await expect(page).toHaveURL(/\?view=1&by=job$/);
-  await expect(page.locator('button.dot[data-status="default"]')).toHaveCount(196);
+  await expect(page.locator('button.dot[data-status="default"]')).toHaveCount(192);
 });
 
-test('Methodology: placeholders, computed counts, downloads', async ({ page, request }) => {
+// The v1 code path (v1 copy, v1 download, no cut-off date). The v2 methodology: v2-tiles.spec and live-data.spec.
+test('Methodology with v1 data: placeholders, computed counts, downloads', async ({ page, request }) => {
+  await useFixture(page, 'v1');
   await page.goto('./?view=1&by=topic');
   await ready(page);
   await page.getByRole('link', { name: 'Download data' }).click();
@@ -320,7 +327,8 @@ test.describe('S7 mobile', () => {
     await ready(page);
     await expect(page.locator('.dot-grid')).toHaveCount(0);
     const card = page.locator('.m-row', { hasText: 'Stability and security' });
-    await expect(card).toContainText('30 matches');
+    await expect(card).toContainText('29 matches'); // primary job Diplomat
+    await expect(card).toContainText('7 secondary matches');
     await expectNoSeriousAxe(page, 'S7 topics');
     await card.click();
     await page.locator('.m-row', { hasText: 'Interstate cooperation on security' }).click();
@@ -343,14 +351,11 @@ test.describe('S7 mobile', () => {
 });
 
 test('data problems show a banner and the app still renders', async ({ page }) => {
-  await page.route('**/data/links.csv', async (route) => {
-    const res = await route.fetch();
-    const body = (await res.text()).replace('Supply chain security', 'Quantum security');
-    await route.fulfill({ response: res, body });
-  });
+  const body = fixtureText('links.csv').replace('Supply chain security', 'Quantum security');
+  await page.route('**/data/links.csv', (route) => route.fulfill({ status: 200, contentType: 'text/csv; charset=utf-8', body }));
   await page.goto('./?view=1&by=topic');
   await ready(page);
   await expect(page.locator('#data-banner')).toBeVisible();
   await expect(page.locator('#data-banner')).toContainText('Quantum security');
-  await expect(page.locator('button.dot')).toHaveCount(196);
+  await expect(page.locator('button.dot')).toHaveCount(fixtureLinks().length);
 });
