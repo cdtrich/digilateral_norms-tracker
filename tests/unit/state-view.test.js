@@ -1,4 +1,5 @@
-// state.js (store + URL), view.js (derived screen state), block tree and methodology facts.
+// state.js (store + URL), view.js (derived screen state), block tree and methodology facts. Expected counts are
+// for the frozen v2 fixture (tests/fixtures/v2), not data/.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseQuery, serializeQuery, createStore, clearAll, drillUp, isOpening, DEFAULT_STATE } from '../../src/logic/state.js';
@@ -7,9 +8,9 @@ import { resolveSearch } from '../../src/logic/search.js';
 import { blockTree, methodologyFacts, fillTokens, matrixCells } from '../../src/logic/aggregate.js';
 import { createMatcher } from '../../src/logic/match.js';
 import { TOPICS, JOBS, TYPES, JOB_NOT_SPECIFIED } from '../../src/config.js';
-import { loadRealModel } from './helpers.js';
+import { loadFixtureModel } from './helpers.js';
 
-const m = loadRealModel();
+const m = loadFixtureModel();
 // View 1 tests: the existing behaviour (fixed layout, selection dims). View 2 has its own file.
 const S = (patch) => ({ ...DEFAULT_STATE, view: '1', ...patch });
 
@@ -84,43 +85,45 @@ test('derive: panel modes, chips, announcement', () => {
   assert.equal(derive(m, S({ by: 'topic' })).panel, null);
 
   const job = derive(m, S({ by: 'job', job: 'Diplomat' }));
-  assert.equal(job.announce, '93 links match the filters across 7 norms, 63 of them through a secondary topic, job or institution.');
+  assert.equal(job.announce, '85 links match the filters across 8 norms, 49 of them through a secondary topic, job or institution.');
   assert.equal(derive(m, S({ by: 'topic', q: 'zzzz' })).announce, 'No links match “zzzz”.');
 });
 
 test('blockTree: norm › type › item counts add up to the block', () => {
   const tree = blockTree(m.links, m.norms, 'Incident response and management');
-  assert.equal(tree.reduce((a, n) => a + n.count, 0), 54);
+  assert.equal(tree.reduce((a, n) => a + n.count, 0), 50);
   const b = tree.find((n) => n.normId === 'B');
-  assert.equal(b.count, 23);
+  assert.equal(b.count, 21);
   assert.deepEqual(b.types.map((t) => t.type), TYPES.filter((t) => b.types.some((x) => x.type === t)));
   for (const n of tree) assert.equal(n.types.reduce((a, t) => a + t.items.reduce((x, i) => x + i.links.length, 0), 0), n.count);
 });
 
 test('matrix hitLevel: full beats partial', () => {
   const cells = matrixCells(m.links, m.norms, ['Diplomat'], 'job', createMatcher({ job: 'Diplomat' }));
+  // A and F: primary and secondary-only Diplomat links (full wins); G: secondary only; I: no Diplomat link
   assert.equal(cells.get('A').get('Diplomat').hitLevel, 'full');
-  assert.equal(cells.get('F').get('Diplomat').hitLevel, 'partial');
-  assert.equal(cells.get('E').get('Diplomat').hitLevel, null);
+  assert.equal(cells.get('F').get('Diplomat').hitLevel, 'full');
+  assert.equal(cells.get('G').get('Diplomat').hitLevel, 'partial');
+  assert.equal(cells.get('I').get('Diplomat').hitLevel, null);
 });
 
 test('methodology facts are computed from the data', () => {
   const f = methodologyFacts(m, { jobNotSpecified: JOB_NOT_SPECIFIED, types: TYPES, topicsConfigured: TOPICS.map((t) => t.value), jobsConfigured: JOBS.map((j) => j.value) });
-  assert.equal(f.links, '196');
-  assert.equal(f.entities, '91');
+  assert.equal(f.links, '192');
+  assert.equal(f.entities, '88');
   assert.equal(f.normRange, 'A–K');
   assert.equal(f.prohibitiveList, 'C, F and K');
   assert.equal(f.prohibitiveWord, 'three');
   assert.equal(f.positiveWord, 'eight');
   assert.equal(f.topicsWord, 'seven');
-  assert.equal(f.jobsWord, 'five');
+  assert.equal(f.jobsWord, 'seven');
   assert.equal(f.distinctOperationalizations, '59');
   assert.equal(f.normOperationalizations, '63');
   assert.equal(f.commissionLinksWordCap, 'One');
   assert.equal(f.commissionNorms, 'Norm I');
   assert.equal(f.commissionOthersWord, 'three');
-  assert.equal(f.notSpecifiedNorms, 'Norm E');
-  assert.equal(fillTokens('{links} and {nope}', f), '196 and [?]');
+  assert.equal(f.hasNotSpecified, false); // no empty primary job in v2-2 (the Not specified case: revisions-v2)
+  assert.equal(fillTokens('{links} and {nope}', f), '192 and [?]');
 });
 
 test('derive: selection without filters dims other dots; with filters statuses are kept', () => {
@@ -128,7 +131,7 @@ test('derive: selection without filters dims other dots; with filters statuses a
   assert.equal(v.dimmed, true);
   const shown = [...v.displayById.values()];
   assert.equal(shown.filter((s) => s === 'default').length, 18);
-  assert.equal(shown.filter((s) => s === 'none').length, 178);
+  assert.equal(shown.filter((s) => s === 'none').length, 174);
   assert.ok([...v.statusById.values()].every((s) => s === 'default')); // real status untouched
   const f = derive(m, S({ by: 'topic', item: 'european-union-agency-for-cybersecurity-enisa', type: 'Institutions' }));
   assert.equal(f.dimmed, false);

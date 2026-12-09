@@ -1,5 +1,6 @@
 // View 2 (BUILD_SPEC 5.5–5.9, 12): adaptive grouping, ghost totals, card threshold, includeSecondary,
-// show non-matching, combobox suggestions, URL round-trip, and every v2 golden value (4.5).
+// show non-matching, combobox suggestions, URL round-trip, and every v2 golden value (4.5). Golden values run on
+// the frozen v2 fixture (tests/fixtures/v2), not data/.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,9 +12,9 @@ import { suggestItems } from '../../src/logic/search.js';
 import { parseQuery, serializeQuery, DEFAULT_STATE, clearAll, criteriaOf } from '../../src/logic/state.js';
 import { derive, countLine } from '../../src/logic/view.js';
 import { TYPES, CARD_THRESHOLD, DEFAULT_VIEW } from '../../src/config.js';
-import { loadRealModel, fixtureRaw } from './helpers.js';
+import { loadFixtureModel, fixtureRaw } from './helpers.js';
 
-const m = loadRealModel();
+const m = loadFixtureModel();
 const copy = JSON.parse(readFileSync(new URL('../../src/content/copy.json', import.meta.url), 'utf8'));
 const STAB = 'Stability and security';
 const EEAS = 'european-external-action-service-eeas';
@@ -117,8 +118,8 @@ test('5.8 show non-matching dots: the fixed layout of view 1, every link, same p
   assert.equal(L.fixed, true);
   assert.equal(L.mode, 'dots');
   assert.deepEqual(L.groups.map((g) => g.links.map((l) => l.link_id)), fixed.groups.map((g) => g.links.map((l) => l.link_id)));
-  assert.equal(L.visible, 95); // the count line still counts matches
-  assert.equal(L.groups.reduce((a, g) => a + g.n, 0), 196);
+  assert.equal(L.visible, 93); // the count line still counts matches
+  assert.equal(L.groups.reduce((a, g) => a + g.n, 0), 192);
 });
 
 // ── 5.9 combobox ────────────────────────────────────────────────────────────────────────────────
@@ -135,8 +136,8 @@ test('5.9 suggestions: word-start match, grouped by type in config order, link c
   assert.equal(suggestItems(m.entities, m.linksByEntity, 'cra', { types: TYPES }).groups.flatMap((g) => g.items).some((i) => /democracy/i.test(i.name)), false);
   assert.equal(suggestItems(m.entities, m.linksByEntity, '', { types: TYPES }).total, 0);
   const all = suggestItems(m.entities, m.linksByEntity, '', { types: TYPES, all: true });
-  assert.equal(all.total, 91);
-  assert.equal(all.groups.reduce((a, g) => a + g.items.reduce((x, i) => x + i.links, 0), 0), 196);
+  assert.equal(all.total, 88);
+  assert.equal(all.groups.reduce((a, g) => a + g.items.reduce((x, i) => x + i.links, 0), 0), 192);
 });
 
 // ── URL round-trip ──────────────────────────────────────────────────────────────────────────────
@@ -175,21 +176,21 @@ test('golden: norm totals', () => {
   const L = layout({ orientation: '' , norm: '' });
   const perNorm = {};
   for (const l of m.links) perNorm[l.norm_id] = (perNorm[l.norm_id] ?? 0) + 1;
-  assert.deepEqual(perNorm, { A: 28, B: 27, C: 17, D: 17, E: 15, F: 14, G: 23, H: 10, I: 22, J: 18, K: 5 });
-  assert.equal(L.visible, 196);
+  assert.deepEqual(perNorm, { A: 28, B: 25, C: 17, D: 17, E: 13, F: 14, G: 23, H: 10, I: 22, J: 18, K: 5 });
+  assert.equal(L.visible, 192);
 });
 
 test('golden: topic Stability and security, secondary included and excluded', () => {
   const L = layout({ topic: STAB });
   assert.equal(L.groupBy, 'norm');
-  assert.equal(L.visible, 95);
-  assert.equal(L.primary, 30);
-  assert.equal(L.secondary, 65);
-  assert.deepEqual(headers(L), { A: '24 +4', B: '4 +5', C: '2 +15', D: '0 +4', E: '0 +2', F: '0 +12', G: '0 +15', H: '0 +8' });
+  assert.equal(L.visible, 93);
+  assert.equal(L.primary, 37);
+  assert.equal(L.secondary, 56);
+  assert.deepEqual(headers(L), { A: '24 +4', B: '4 +3', C: '2 +15', D: '0 +4', E: '0 +2', F: '5 +7', G: '0 +15', H: '2 +6' });
   const off = layout({ topic: STAB }, { includeSecondary: false });
-  assert.equal(off.visible, 30);
-  assert.deepEqual(perGroup(off), { A: 24, B: 4, C: 2 });
-  assert.deepEqual(headers(off), { A: '24', B: '4', C: '2' });
+  assert.equal(off.visible, 37);
+  assert.deepEqual(perGroup(off), { A: 24, B: 4, C: 2, F: 5, H: 2 });
+  assert.deepEqual(headers(off), { A: '24', B: '4', C: '2', F: '5', H: '2' });
 });
 
 test('golden: EEAS alone, with Stability and security, secondary on and off', () => {
@@ -205,7 +206,7 @@ test('golden: EEAS alone, with Stability and security, secondary on and off', ()
   assert.equal(L.secondary, 2);
   assert.equal(L.mode, 'cards');
   assert.equal(L.groupBy, 'norm');
-  assert.deepEqual(headers(L), { A: '3 of 28', B: '2 of 9', C: '1 of 17', E: '1 of 2', F: '1 of 12' });
+  assert.deepEqual(headers(L), { A: '3 of 28', B: '2 of 7', C: '1 of 17', E: '1 of 2', F: '1 of 12' });
   assert.deepEqual(L.groups.filter((g) => g.secondary > 0).map((g) => g.value), ['E', 'F']);
 
   const off = layout({ item: EEAS, topic: STAB }, { includeSecondary: false });
@@ -217,7 +218,7 @@ test('golden: ENISA alone, dot mode, “n of N” headers', () => {
   const L = layout({ item: ENISA });
   assert.equal(L.visible, 18);
   assert.equal(L.mode, 'dots');
-  assert.deepEqual(headers(L), { A: '2 of 28', B: '2 of 27', C: '1 of 17', G: '3 of 23', H: '1 of 10', I: '3 of 22', J: '6 of 18' });
+  assert.deepEqual(headers(L), { A: '2 of 28', B: '2 of 25', C: '1 of 17', G: '3 of 23', H: '1 of 10', I: '3 of 22', J: '6 of 18' });
 });
 
 // ── derive + count line + announcement ─────────────────────────────────────────────────────────
@@ -227,26 +228,26 @@ test('derive (view 2): item chip, announcement, count line', () => {
   assert.equal(v.adaptive, true);
   assert.equal(v.dimmed, false);
   assert.deepEqual(v.chips.map((c) => c.label), ['Item: EEAS', 'Topic: Stability & security']);
-  assert.equal(v.announce, '8 of 196 links match: item EEAS, topic Stability and security.');
+  assert.equal(v.announce, '8 of 192 links match: item EEAS, topic Stability and security.');
   // A chosen topic is a lens (INSTRUCTIONS v2): every link stays in its topic block.
   const line = countLine(v, copy);
-  assert.equal(line.heading, '8 of 196 links');
-  assert.match(line.text, /All 196 links stay in their topic blocks/);
+  assert.equal(line.heading, '8 of 192 links');
+  assert.match(line.text, /All 192 links stay in their topic blocks/);
   assert.equal(v.layout.fixed, true);
 
   const all = countLine(derive(m, S({})), copy);
-  assert.equal(all.heading, '196 links');
+  assert.equal(all.heading, '192 links');
   const topic = countLine(derive(m, S({ topic: STAB })), copy);
-  assert.equal(topic.heading, '95 of 196 links');
-  assert.match(topic.text, /All 196 links stay in their topic blocks/);
+  assert.equal(topic.heading, '93 of 192 links');
+  assert.match(topic.text, /All 192 links stay in their topic blocks/);
   // Without a topic, an item still narrows the view (adaptive cards).
   const item = derive(m, S({ item: EEAS }));
   assert.equal(item.layout.fixed, false);
   assert.match(countLine(item, copy).text, /Twelve links or fewer/);
   assert.equal(derive(m, S({ norm: 'K', topic: STAB })).announce, 'No links match: norm K, topic Stability and security.');
   const non = countLine(derive(m, S({ topic: STAB, non: true })), copy);
-  assert.equal(non.heading, '95 of 196 links');
-  assert.match(non.text, /All 196 links stay in their topic blocks/);
+  assert.equal(non.heading, '93 of 192 links');
+  assert.match(non.text, /All 192 links stay in their topic blocks/);
 });
 
 test('derive (view 1) is unchanged by the item criterion: selection dims, no item chip', () => {

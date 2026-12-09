@@ -6,7 +6,7 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FIXTURE } from './helpers.js';
+import { FIXTURE, loadRealDataVersion } from './helpers.js';
 import { DOWNLOADS, META_KEYS } from '../../src/config.js';
 
 const script = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'scripts', 'check-data.js');
@@ -23,10 +23,11 @@ function fixtureDir({ links = FIXTURE.links, withMeta = true } = {}) {
   return dir;
 }
 
-test('check-data passes on the real data', () => {
+test('check-data passes on the real data and reports the totals the data step wrote', () => {
   const r = run();
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /links 196 · norms 11 · items 91/);
+  const dv = loadRealDataVersion(); // data/ changes with every sync: no typed count here
+  assert.ok(r.stdout.includes(`links ${dv.links} · norms ${dv.norms} · items ${dv.entities} · data v2 (cut-off ${dv.cutoff_date})`), r.stdout);
 });
 
 test('check-data passes on a clean fixture', () => {
