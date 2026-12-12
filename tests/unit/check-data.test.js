@@ -2,12 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FIXTURE, loadRealDataVersion } from './helpers.js';
-import { DOWNLOADS, META_KEYS } from '../../src/config.js';
+import { DOWNLOADS, META_KEYS, downloadsFor } from '../../src/config.js';
 
 const script = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'scripts', 'check-data.js');
 const run = (dir) => spawnSync(process.execPath, dir ? [script, dir] : [script], { encoding: 'utf8' });
@@ -44,13 +44,32 @@ test('check-data exits 1 and names the problem on an unknown topic', () => {
   } finally { rmSync(dir, { recursive: true }); }
 });
 
-test('check-data exits 1 when meta.json or a download is missing', () => {
+test('check-data exits 1 when meta.json is missing', () => {
   const dir = fixtureDir({ withMeta: false });
-  rmSync(join(dir, 'CLEANING_LOG.md'));
   try {
     const r = run(dir);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /meta\.json could not be read/);
-    assert.match(r.stderr, /CLEANING_LOG\.md is missing/);
+  } finally { rmSync(dir, { recursive: true }); }
+});
+
+// Downloads are checked for the data's generation (downloadsFor in config.js); the v1 fixture above offers
+// none, so this case runs on a copy of the frozen v2 fixture. Every v2 download is required.
+test('check-data exits 1 when an offered download is missing (v2 data)', () => {
+  const required = downloadsFor('v2').map((d) => d.file);
+  assert.ok(required.length > 0, 'v2 data offers at least one download');
+  const dir = mkdtempSync(join(tmpdir(), 'norms-check-v2-'));
+  try {
+    cpSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'v2'), dir, { recursive: true });
+    writeFileSync(join(dir, 'meta.json'), JSON.stringify(Object.fromEntries(META_KEYS.map((k) => [k, null]))));
+    for (const f of required) writeFileSync(join(dir, f), '');
+    assert.equal(run(dir).status, 0, 'passes with every download present');
+    for (const f of required) {
+      rmSync(join(dir, f));
+      const r = run(dir);
+      assert.equal(r.status, 1, f);
+      assert.ok(r.stderr.includes(`data/${f} is missing`), r.stderr);
+      writeFileSync(join(dir, f), '');
+    }
   } finally { rmSync(dir, { recursive: true }); }
 });

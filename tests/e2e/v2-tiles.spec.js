@@ -326,7 +326,7 @@ test("topic tile highlights its block and dims the others; all dots stay", async
   await expect(page.locator(".matrix")).toBeVisible();
 });
 
-test("Commission explanation: no helper line under the search with v2 data (the Commission has a tile); the note links to the methodology", async ({
+test("Commission explanation: no helper line with v2 data, no Commission note in list mode, no Commission methodology section", async ({
   page,
 }) => {
   for (const view of ["1", "2"]) {
@@ -337,27 +337,15 @@ test("Commission explanation: no helper line under the search with v2 data (the 
       "of the 192 links but has no tile or filter entry",
     );
   }
-  const n = links.filter(
-    (l) =>
-      l.institution_primary === "European Commission" ||
-      l.institution_secondary === "European Commission",
-  ).length;
   await page.goto("./?tab=methodology");
   await ready(page);
-  await expect(page.locator("#commission")).toContainText(
-    `it is an institution on ${n} of the 192 links`,
-  );
+  await expect(page.locator("#commission")).toHaveCount(0); // section removed (owner, 2026-12-12)
 
   await page.goto("./?by=topic&q=Commission");
   await ready(page);
-  const note = page.locator(".panel .commission-note");
-  await expect(note).toContainText("Where is the European Commission?");
-  await expectNoSeriousAxe(page, "commission note");
-  await expect(note.getByRole("button")).toHaveCount(0);
-  await note
-    .getByRole("link", { name: "Read more in the methodology" })
-    .click();
-  await expect(page).toHaveURL(/tab=methodology.*#commission$/);
+  await expect(page.locator("#panel-title")).toHaveText("4 items match “Commission”");
+  await expect(page.locator(".panel .commission-note")).toHaveCount(0);
+  await expectNoSeriousAxe(page, "commission search");
 });
 
 test("methodology with v2 data: contents, v2 text, To confirm boxes, downloads, cut-off date", async ({
@@ -407,27 +395,24 @@ test("methodology with v2 data: contents, v2 text, To confirm boxes, downloads, 
   await expect(page.locator("#version .cutoff")).toHaveText(
     `Data cut-off: ${date}`,
   );
-  await expect(page.locator("#download .cutoff")).toHaveText(
-    `Data cut-off: ${date}`,
-  );
+  await expect(page.locator("#download .cutoff")).toHaveCount(0); // cut-off shown under “Version and contact” only
   await expect(page.locator("body")).not.toContainText("[?]");
   await expectNoSeriousAxe(page, "methodology v2");
 });
 
-test("meta.json fields: empty ones read “to be confirmed”, no null, undefined, [?] or empty bracket; filled ones show", async ({
+test("meta.json fields: an empty one shows its label (and toBeConfirmed if set), no null, undefined, [?] or empty bracket; a filled one shows", async ({
   page,
 }) => {
+  const mf = copy.methodology.metaFields;
+  const emptyField = (k) => (mf.toBeConfirmed ? `${mf[k]}: ${mf.toBeConfirmed}` : mf[k]);
   await page.goto("./?tab=methodology");
   await ready(page);
-  await expect(page.locator("#download .meta-field--licence")).toHaveText(
-    "Licence: to be confirmed",
-  );
-  await expect(page.locator("#download .meta-field--citation")).toHaveText(
-    "Citation: to be confirmed",
-  );
+  // licence and citation are not shown above the downloads (owner, 2026-12-12)
+  await expect(page.locator("#download .meta-field--licence")).toHaveCount(0);
+  await expect(page.locator("#download .meta-field--citation")).toHaveCount(0);
   await expect(
     page.locator("#version .meta-field--source_report_version"),
-  ).toHaveText("Report version: to be confirmed");
+  ).toHaveText(emptyField("source_report_version"));
   await expect(page.locator("#download")).not.toContainText("Placeholder");
   for (const id of ["download", "version"]) {
     const text = await page.locator(`#${id}`).innerText();
@@ -455,15 +440,9 @@ test("meta.json fields: empty ones read “to be confirmed”, no null, undefine
   );
   await page.reload();
   await ready(page);
-  await expect(page.locator("#download .meta-field--licence")).toHaveText(
-    "Licence: LICENCE X",
-  );
-  await expect(page.locator("#download .meta-field--citation")).toHaveText(
-    "Citation: CITATION Y",
-  );
   await expect(
     page.locator("#version .meta-field--source_report_version"),
-  ).toHaveText("Report version: REPORT Z");
+  ).toHaveText(`${mf.source_report_version}: REPORT Z`);
 });
 
 test("norm pop-up shows the full norm text from the data", async ({ page }) => {

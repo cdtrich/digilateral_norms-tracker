@@ -69,8 +69,13 @@ export function createMethodology(ctx) {
   const meta = model.meta ?? {};
   const mf = m.metaFields;
   const isEmpty = (k) => meta[k] == null || String(meta[k]).trim() === "";
+  // With an empty toBeConfirmed text the label stands alone (no dangling “: ”).
   const tbc = (k) =>
-    h("span", { class: "meta-tbc" }, `${mf[k]}: ${mf.toBeConfirmed}`);
+    h(
+      "span",
+      { class: "meta-tbc" },
+      mf.toBeConfirmed ? `${mf[k]}: ${mf.toBeConfirmed}` : mf[k],
+    );
   const metaLine = ["version", "date", "contact"].map((k) =>
     isEmpty(k)
       ? tbc(k)

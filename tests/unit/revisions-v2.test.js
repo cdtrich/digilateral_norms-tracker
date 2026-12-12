@@ -227,9 +227,9 @@ test('data generation: v1 without institution columns, v2 with them; downloads f
   assert.equal(m1.generation, 'v1');
   assert.equal(m2.generation, 'v2');
   const files = (g) => downloadsFor(g).map((d) => d.file);
-  assert.ok(files('v1').includes('norms_tracker_data_v1.xlsx') && !files('v1').includes('norms_tracker_data_v2.xlsx'));
-  assert.ok(files('v2').includes('norms_tracker_data_v2.xlsx') && !files('v2').includes('norms_tracker_data_v1.xlsx'));
-  for (const g of ['v1', 'v2']) for (const f of ['norms.csv', 'entities.csv', 'links.csv', 'CLEANING_LOG.md', 'clean_norms_data.R']) assert.ok(files(g).includes(f));
+  // owner, 2026-12-12: only the v2 workbook is offered; v1 data offers no download
+  assert.deepEqual(files('v2'), ['norms_tracker_data_v2.xlsx']);
+  assert.deepEqual(files('v1'), []);
 });
 
 test('v2 data needs data_version.json with a cut-off date (when supplied, like meta.json)', () => {

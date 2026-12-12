@@ -3,7 +3,13 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { useFixture, fixtureText, fixtureLinks } from "./fixture.js";
-import { SHOW_DRAFT_MARKERS } from "../../src/config.js";
+import { SHOW_DRAFT_MARKERS, downloadsFor } from "../../src/config.js";
+import { readFileSync } from "node:fs";
+
+const copy = JSON.parse(readFileSync(new URL("../../src/content/copy.json", import.meta.url), "utf8"));
+const mf = copy.methodology.metaFields;
+// An empty meta.json field: “<Label>: <toBeConfirmed>”, or the label alone when toBeConfirmed is empty.
+const emptyField = (k) => (mf.toBeConfirmed ? `${mf[k]}: ${mf.toBeConfirmed}` : mf[k]);
 
 const ready = (page) => page.waitForSelector('#app[data-state="ready"]');
 
@@ -169,16 +175,14 @@ test("S3 search ENISA and the empty state", async ({ page }) => {
   await expect(page.locator('button.dot[data-status="none"]')).toHaveCount(192);
 });
 
-test("S4 Commission search: 4 results and the note", async ({ page }) => {
+test("S4 Commission search: 4 results, no Commission note in list mode", async ({ page }) => {
   await page.goto("./?view=1&by=topic&q=Commission");
   await ready(page);
   await expect(page.locator("#panel-title")).toHaveText(
     "4 items match “Commission”",
   );
   await expect(page.locator(".result-row")).toHaveCount(4);
-  await expect(page.locator(".panel .commission-note")).toContainText(
-    "Where is the European Commission?",
-  ); // v2 copy
+  await expect(page.locator(".panel .commission-note")).toHaveCount(0); // owner, 2026-12-12: note removed from the result list
   await expect(
     page.locator(".result-row", { hasText: "European Commission" }),
   ).toContainText("1 link · Norm I");
@@ -469,19 +473,15 @@ test("Methodology with v1 data: placeholders, computed counts, downloads", async
   await expect(page.locator("#version .cutoff")).toHaveText(
     "Data cut-off: to be confirmed",
   ); // v1: no data_version.json
-  await expect(page.locator("#download .meta-field--licence")).toHaveText(
-    "Licence: to be confirmed",
-  );
+  await expect(page.locator("#download .meta-field--licence")).toHaveCount(0); // licence and citation not shown (owner, 2026-12-12)
   await expect(
     page.locator("#version .meta-field--source_report_version"),
-  ).toHaveText("huh");
+  ).toHaveText(emptyField("source_report_version"));
   await expect(page.locator("#download")).not.toContainText("[");
   await expect(page.locator("#preparation")).toContainText(
     "name variants of items were merged",
   ); // v1 text
-  await expect(
-    page.locator('.downloads a[href="data/norms_tracker_data_v1.xlsx"]'),
-  ).toHaveCount(1);
+  await expect(page.locator(".downloads a")).toHaveCount(downloadsFor("v1").length);
   for (const href of await page
     .locator(".downloads a")
     .evaluateAll((as) => as.map((a) => a.getAttribute("href")))) {
