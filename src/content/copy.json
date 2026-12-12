@@ -11,7 +11,7 @@
     "reportUrlPlaceholder": "[link to the report]",
     "downloadData": "Download data"
   },
-  "intro": "[Intro text: two or three sentences on what the tracker shows and how to read it.]",
+  "intro": "The UN cyber norms are voluntary, but the EU applies many of them through laws, institutions and partnerships, often without saying so. The Cyber Norms Tracker makes those links visible. It lets diplomats, regulators and practitioners see how each norm is put into practice, and where their own policy area connects to the UN framework.",
   "opening": {
     "heading": "What do you want to find out?",
     "cards": [
@@ -173,7 +173,7 @@
         "nav": "Source",
         "heading": "Source",
         "paragraphs": [
-          "The content comes from the Interface study “A UN Effect? How the EU Implements the Norms of Responsible State Behavior in Cyberspace” by Patryk Pawlak and Christina Rupp (15 July 2026), whose Annex gives a tabular overview of the EU implementation activities. {reportLink}. The report calls itself a living document rather than an exhaustive mapping, and the tracker is built so the data can be updated."
+          "The content comes from the Interface study “A UN Effect? How the EU Implements the Norms of Responsible State Behavior in Cyberspace” by Patryk Pawlak and Christina Rupp (15 July 2026), whose Annex gives a tabular overview of the EU implementation activities. {reportLink}. The report calls itself a living document rather than an exhaustive mapping, and the tracker is built so the data can be updated. The initial dataset was coded by Christina Rupp with further revisions by Patryk Pawlak."
         ],
         "confirm": "who coded the links in the dataset, when, and which version of the report they follow."
       },

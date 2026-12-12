@@ -71,11 +71,9 @@
 ## Raised with the homepage design tokens (2026-12-09)
 
 41. **Body weight:** the homepage sets body text in Roboto 400, the tracker in Roboto Light 300 (CLAUDE.md, BUILD_SPEC). Kept at 300. Switch to 400 to match the homepage? That needs the 400 woff2 files in `fonts/`.
-42. **Yellow on the question cards:** their hover fill is Sunglow (commit “card hover yellow”, 2026-12-06, kept as is), while CLAUDE.md rule 7 says yellow means only “matches the current search or filter”. An earlier DECISIONS entry says the hover is Jet. Which one?
-43. **Homepage details not verified:** whether the homepage honours `prefers-reduced-motion`, its pointer script and the `land` keyframe. The tracker's fill handler was written from the CSS hooks alone. Check against the homepage source repository if it is available.
+42. **Homepage details not verified:** whether the homepage honours `prefers-reduced-motion`, its pointer script and the `land` keyframe. The tracker's fill handler was written from the CSS hooks alone. Check against the homepage source repository if it is available.
 
 ## Raised with the first nightly data sync (2026-12-09)
 
-44. **Council of the EU (HWPCI, PSC, RELEX) and the Court of Justice of the EU are no longer in the published data** (links on norm B, and norm E for the Court), since the sync of 2026-12-08. The client confirmed only the European Court of Human Rights removal (29). Are these two removals also intentional? The data stays as supplied either way.
 45. **Make the v2 columns required now** (30): `data/` is v2 since 2026-12-08, so the condition of question 30 is met. That removes the v1 code path, its copy variants and `tests/fixtures/v1`. It changes app behaviour, so it is not part of the test fix.
 46. **Optional extra gate in the nightly job:** `node --test tests/unit/live-data.test.js` needs no `npm install` and could run next to `check-data` before the commit (parsed totals = the data step's counts, every link counted once). Not applied.
