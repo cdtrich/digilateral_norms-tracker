@@ -1,6 +1,6 @@
 // Left column: intro, opening question tiles (S0), then the controls (S1+): explore by, search, filters.
 import { TYPES, ORIENTATIONS, SEARCH_DEBOUNCE_MS } from '../config.js';
-import { h, fmt, forData } from './dom.js';
+import { h, fmt, forData, append } from './dom.js';
 import { orderedTopics, orderedJobs, institutionTiles, shortInstitution } from '../logic/view.js';
 import { createCombobox } from './combobox.js';
 
@@ -35,8 +35,10 @@ export function createLeftPanel(ctx) {
     if (e.key === 'Enter') { e.preventDefault(); flush(); actions.searchEnter(); }
     if (e.key === 'Escape' && input.value) { e.preventDefault(); e.stopPropagation(); input.value = ''; flush(); }
   });
-  // The Commission explanation near the search (v1: not coded per norm; v2: an institution without a tile).
-  const helper = () => h('p', { class: 'small helper' }, `${fmt(forData(c.commissionHelper, model.generation), ctx.facts)} `,
+  // The Commission explanation near the search (v1: not coded per norm). None with v2 data: the Commission has a
+  // tile and a filter entry (owner, 2026-12-12), so copy.json has no v2 variant and no helper line is shown.
+  const helperText = forData(c.commissionHelper, model.generation);
+  const helper = () => helperText == null ? null : h('p', { class: 'small helper' }, `${fmt(helperText, ctx.facts)} `,
     h('a', { href: '?tab=methodology#commission', onClick: (e) => { e.preventDefault(); actions.goMethodology('commission'); } }, c.commissionHelperLink));
   const search = h('div', { class: 'field field--search' },
     h('label', { class: 'field__label', for: 'search' }, c.searchLabel),
@@ -45,7 +47,7 @@ export function createLeftPanel(ctx) {
 
   // View 2: “Find an item” combobox (replaces the search box) with the same helper line.
   const combo = createCombobox(ctx);
-  combo.el.append(helper());
+  append(combo.el, [helper()]);
 
   // Dropdowns
   const select = (key, label, allLabel, options) => {

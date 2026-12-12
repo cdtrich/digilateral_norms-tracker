@@ -55,16 +55,22 @@ export const TYPES = Object.freeze([
 ]);
 
 /**
- * Institutions (links.csv institution_primary / institution_secondary) in tile order, with short labels and
- * full names. `tile: false`: a valid value with no tile and no dropdown entry (owner, 2026-12-06). The European Commission takes part in every stage (like the Council, Parliament and Court of
- * Justice, which are not in the data), so a note explains it (INSTRUCTIONS v2). A value in the data without an
- * entry here fails validation.
+ * Institutions (links.csv institution_primary / institution_secondary) in tile and dropdown order
+ * (alphabetical by short label, case ignored), with short labels and full names. Every value here gets a tile
+ * and a dropdown entry, the European Commission included (owner, 2026-12-12, superseding 2026-12-06). The
+ * Council of the EU, the European Parliament and the Court of Justice of the EU are not institution values; a
+ * note explains why (INSTRUCTIONS v2). A value in the data without an entry here fails validation.
  */
 export const INSTITUTIONS = Object.freeze([
   {
     value: "CERT-EU",
     short: "CERT-EU",
     name: "Cybersecurity Service for the Union institutions, bodies, offices and agencies (CERT-EU)",
+  },
+  {
+    value: "European Commission",
+    short: "Commission",
+    name: "European Commission",
   },
   { value: "EDA", short: "EDA", name: "European Defence Agency (EDA)" },
   {
@@ -97,12 +103,6 @@ export const INSTITUTIONS = Object.freeze([
     short: "Europol",
     name: "European Union Agency for Law Enforcement Cooperation (Europol)",
   },
-  {
-    value: "European Commission",
-    short: "Commission",
-    name: "European Commission",
-    tile: false,
-  },
 ]);
 
 /** Footer link to the publisher. */
@@ -133,7 +133,7 @@ export const SIZES = Object.freeze({
 export const BREAKPOINTS = Object.freeze({ mobile: 720, tablet: 1100 });
 
 /** “Draft for review” banner and “To confirm” boxes on the methodology tab. */
-export const SHOW_DRAFT_MARKERS = true;
+export const SHOW_DRAFT_MARKERS = false;
 
 /**
  * Files in data/ offered on the methodology tab. check-data verifies each exists. `data`: only with that

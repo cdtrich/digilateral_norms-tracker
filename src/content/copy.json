@@ -42,8 +42,7 @@
     "searchLabel": "Search items or institutions",
     "searchPlaceholder": "e.g. NIS2, ENISA",
     "commissionHelper": {
-      "v1": "The European Commission is not coded per norm.",
-      "v2": "The European Commission is an institution on {commissionInstitutionLinks} of the {links} links but has no tile or filter entry."
+      "v1": "The European Commission is not coded per norm."
     },
     "commissionHelperLink": "Why?",
     "norm": "Norm",
@@ -105,14 +104,7 @@
     "viewAsGrid": "View as dots",
     "linksWord": "links",
     "tableCaption": "All links, grouped by topic. The last column shows whether a link matches the current search or filters.",
-    "tableHeaders": [
-      "Item",
-      "Type",
-      "Norm",
-      "Topic",
-      "Job category",
-      "Match"
-    ],
+    "tableHeaders": ["Item", "Type", "Norm", "Topic", "Job category", "Match"],
     "escapeHint": "Press Escape or use the breadcrumb to go up one level.",
     "focusEmpty": "No links in this view."
   },
@@ -190,10 +182,7 @@
         "nav": "How links are coded",
         "heading": "How links are coded",
         "fields": [
-          [
-            "norm_id, title",
-            "The {norms} norms ({normRange})."
-          ],
+          ["norm_id, title", "The {norms} norms ({normRange})."],
           [
             "orientation",
             "Whether the norm is a commitment to act (“do”, positive) or to refrain (“don’t”, prohibitive). Norm-level."
@@ -209,10 +198,7 @@
               "v2": "The EU legislation, policy, institution or partnership that contributes: one item per distinct name in the data. Short names and search aliases come from the “Items” tab of the source sheet."
             }
           ],
-          [
-            "type",
-            "Legislation, Policies, Institutions or Partnerships."
-          ],
+          ["type", "Legislation, Policies, Institutions or Partnerships."],
           [
             "topic (primary, secondary)",
             "The issue the link addresses: {topics} topics."
@@ -273,22 +259,12 @@
         }
       },
       {
-        "id": "counts",
-        "nav": "Counts",
-        "heading": "Counts",
-        "paragraphs": [
-          "The tracker holds {distinctOperationalizations} distinct descriptions of how norms are put into practice ({normOperationalizations} when counted once per norm). The report speaks of 55 identified internal implementation activities."
-        ],
-        "confirm": "which counting rule the report uses, and whether the data and the report refer to the same version."
-      },
-      {
         "id": "types",
         "nav": "Types",
         "heading": "Types",
         "paragraphs": [
           {
-            "v1": "Every item has one of {typesWord} types: Legislation, Policies, Institutions or Partnerships. The report names three mechanisms and treats institutions and partnerships together. The tracker keeps them apart. Two links labelled with the combined type in the source were given the type the same item has elsewhere.",
-            "v2": "Every item has one of {typesWord} types: Legislation, Policies, Institutions or Partnerships. The report names three mechanisms and treats institutions and partnerships together. The tracker keeps them apart."
+            "v2": "Every item has one of {typesWord} types: Legislation, Policies, Institutions or Partnerships. The report names three mechanisms and treats institutions and partnerships together. The tracker keeps them apart in order to make the international and cooperative dimension more explicit and aligned with the norms."
           }
         ],
         "confirm": "whether to keep four types or merge institutions and partnerships as in the report."
@@ -313,7 +289,7 @@
         "nav": "Institutions not listed",
         "heading": "Institutions not listed",
         "paragraphs": [
-          "The Council of the EU, the European Parliament, the Court of Justice of the EU and the European Commission are not listed as institutions. They take part in every stage, from legislation to oversight, so listing them per norm would say little."
+          "The Council of the EU, the European Parliament, the Court of Justice of the EU are not listed as institutions. They take part in every stage, from legislation to oversight, so listing them per norm would say little."
         ],
         "confirm": "the wording of this note, and whether the European Commission should stay out of the institution tiles and the institution filter."
       },
