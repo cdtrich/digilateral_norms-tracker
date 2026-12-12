@@ -137,8 +137,8 @@ export function createMethodology(ctx) {
         confirmBox(s.confirm),
         s.downloads
           ? [
-              metaField("licence"),
-              metaField("citation"),
+              // metaField("licence"),
+              // metaField("citation"),
               h(
                 "ul",
                 { class: "downloads" },
@@ -159,7 +159,7 @@ export function createMethodology(ctx) {
                   ),
                 ),
               ),
-              cutoffLine.cloneNode(true),
+              // cutoffLine.cloneNode(true),
             ]
           : null,
         s.meta

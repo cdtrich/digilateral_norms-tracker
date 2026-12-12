@@ -146,16 +146,16 @@ export const DOWNLOADS = Object.freeze([
     label: "Full dataset (xlsx)",
     data: "v2",
   },
-  {
-    file: "norms_tracker_data_v1.xlsx",
-    label: "Full dataset (xlsx)",
-    data: "v1",
-  },
-  { file: "norms.csv", label: "Norms (CSV)" },
-  { file: "entities.csv", label: "Items (CSV)" },
-  { file: "links.csv", label: "Links (CSV)" },
-  { file: "CLEANING_LOG.md", label: "Cleaning log" },
-  { file: "clean_norms_data.R", label: "Cleaning script (R)" },
+  // {
+  //   file: "norms_tracker_data_v1.xlsx",
+  //   label: "Full dataset (xlsx)",
+  //   data: "v1",
+  // },
+  // { file: "norms.csv", label: "Norms (CSV)" },
+  // { file: "entities.csv", label: "Items (CSV)" },
+  // { file: "links.csv", label: "Links (CSV)" },
+  // { file: "CLEANING_LOG.md", label: "Cleaning log" },
+  // { file: "clean_norms_data.R", label: "Cleaning script (R)" },
 ]);
 
 /** Downloads for a data generation ('v1' | 'v2'). */
