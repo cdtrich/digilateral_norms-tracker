@@ -85,11 +85,12 @@ test('validation: unknown institution fails loudly; a lone institution column is
 });
 
 // ── institution tiles ──────────────────────────────────────────────────────────────────────────────
-test('institution tiles: 8, in config order, no Commission (and no Council, Parliament, Court of Justice)', () => {
+test('institution tiles: 9, in config order, the Commission included (no Council, Parliament, Court of Justice)', () => {
   const tiles = institutionTiles(m2);
-  assert.equal(tiles.length, 8);
-  assert.deepEqual(tiles, INSTITUTIONS.filter((i) => i.tile !== false).map((i) => i.value));
-  for (const not of ['European Commission', 'Council of the EU', 'European Parliament', 'Court of Justice of the EU']) assert.ok(!tiles.includes(not));
+  assert.equal(tiles.length, 9);
+  assert.deepEqual(tiles, INSTITUTIONS.map((i) => i.value));
+  assert.deepEqual(tiles, ['CERT-EU', 'European Commission', 'EDA', 'EDPS', 'EEAS', 'ENISA', 'eu-LISA', 'Eurojust', 'Europol']);
+  for (const not of ['Council of the EU', 'European Parliament', 'Court of Justice of the EU']) assert.ok(!tiles.includes(not));
   assert.deepEqual(institutionTiles(m1), []); // v1 data: no institution columns, no tiles
 });
 
@@ -97,7 +98,7 @@ test('golden (fixture): institution tile counts (primary · primary or secondary
   const c = lensCounts(m2.links, institutionTiles(m2), 'institution');
   const got = Object.fromEntries([...c].map(([k, v]) => [k, `${v.primary} · ${v.withSecondary}`]));
   assert.deepEqual(got, {
-    'CERT-EU': '11 · 13', EDA: '5 · 9', EDPS: '2 · 5', EEAS: '39 · 54', ENISA: '25 · 42',
+    'CERT-EU': '11 · 13', 'European Commission': '103 · 144', EDA: '5 · 9', EDPS: '2 · 5', EEAS: '39 · 54', ENISA: '25 · 42',
     'eu-LISA': '1 · 1', Eurojust: '1 · 1', Europol: '5 · 6',
   });
 });
@@ -239,9 +240,9 @@ test('v2 data needs data_version.json with a cut-off date (when supplied, like m
   assert.deepEqual(validateDataset({ ...loadV1FixtureRaw(), dataVersion: null }), []); // v1: not needed
 });
 
-test('the Commission stays a valid institution value (URL, matching) without tile or dropdown entry', () => {
+test('the Commission is a valid institution value (URL, matching) with a tile and a dropdown entry', () => {
   assert.ok(m2.institutions.includes('European Commission'));
-  assert.ok(!institutionTiles(m2).includes('European Commission'));
+  assert.ok(institutionTiles(m2).includes('European Commission'));
   assert.deepEqual(parseQuery('?institution=European%20Commission', m2).ignored, []);
 });
 

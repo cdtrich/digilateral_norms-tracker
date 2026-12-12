@@ -3,6 +3,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { useFixture, fixtureText, fixtureLinks } from './fixture.js';
+import { SHOW_DRAFT_MARKERS } from '../../src/config.js';
 
 const ready = (page) => page.waitForSelector('#app[data-state="ready"]');
 
@@ -305,7 +306,7 @@ test('Methodology with v1 data: placeholders, computed counts, downloads', async
   await expect(page.locator('.meth-body')).toContainText('The tracker holds 196 links across the 11 norms and 91 items.');
   await expect(page.locator('#do-dont')).toContainText('the three prohibitive norms, C, F and K');
   await expect(page.locator('#version')).toContainText('Version 1.0 · 16 Nov 2026 · Dr Patryk Pawlak | Digilateral');
-  await expect(page.locator('.draft-banner')).toBeVisible();
+  await expect(page.locator('.draft-banner')).toHaveCount(SHOW_DRAFT_MARKERS ? 1 : 0); // config switch
   await expect(page.locator('body')).not.toContainText('[?]');
   await expect(page.locator('#institutions')).toContainText('are not listed as institutions');
   await expect(page.locator('#version .cutoff')).toHaveText('Data cut-off: to be confirmed'); // v1: no data_version.json

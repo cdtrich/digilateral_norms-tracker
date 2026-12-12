@@ -111,7 +111,7 @@ For each link compute `status`:
 Searches entity `name`, `short_name`, `aliases` (split on `;`). Case- and diacritics-insensitive. A query token matches at the **start of a word** (`cra` must not hit "democracy"). All tokens must match.
 1. If the normalized query equals an entity's `short_name` or an alias exactly → single-item mode on that entity; its dots are highlighted, other items that merely contain the word are listed as "N other item(s) mention '…'".
 2. Otherwise all word-matching entities → exactly 1: single-item mode; 2 or more: list mode (all their dots highlighted); 0: empty state ("No item matches '…'. Try a short name such as NIS2 or ENISA.").
-3. If the query contains the word "commission", show the Commission note above the result list. The helper line under the search box ("The European Commission is not coded per norm. Why?") is always visible.
+3. If the query contains the word "commission", show the Commission note above the result list. The helper line under the search box ("The European Commission is not coded per norm. Why?") is always visible with v1 data. With v2 data there is no helper line: the Commission has an institution tile and a dropdown entry (owner, 2026-12-12, DECISIONS).
 4. Results are listed alphabetically. If two items share an exact name, list mode is used. A query matching two short names (for example "CSA") shows list mode and selects nothing.
 
 ### 5.4 Aggregations

@@ -48,12 +48,12 @@
 
 30. **Make the v2 columns required** (`full_text`, `institution_primary`, `institution_secondary`) once the v2 data is live in `data/`: move them from `OPTIONAL_COLUMNS` to `REQUIRED_COLUMNS` in `src/data/load.js` and drop the “no institution columns yet” note.
 31. **Topic in view 2:** “clicking a topic tile highlights its card and dims the others” is implemented as a lens in both views, so view 2 no longer regroups by norm when a topic is chosen (it still adapts to items, search, norm and type). Intended, or should view 2 keep its adaptive topic behaviour (and the highlight apply to view 1 only)?
-32. **European Commission:** no tile and no dropdown entry, so its 145 links can only be seen through a search for the item “European Commission” or as other institutions’ secondary links. Fine, or should the dropdown offer it?
+32. ~~**European Commission:** no tile and no dropdown entry, so its 144 links can only be seen through a search for the item “European Commission” or as other institutions’ secondary links. Fine, or should the dropdown offer it?~~ Answered differently 2026-12-12 (see DECISIONS): the Commission gets a tile and a dropdown entry, second in label order.
 33. **Tile counts:** each tile shows “primary · primary or secondary” (as the job chips did). Keep, or drop the counts like on the cards?
 34. **“Not specified” as a seventh job tile** (dashed, with its note). Keep, or show only the six categories? (2026-12-08: with data_v2-2 no link has an empty job, so the tile is not shown; it reappears only if an empty `actor1` comes back.)
 35. **New microcopy to review** (`copy.json`): `tiles` (headings, count explanations, accessible label), `institutions.notListed`, `controls.institutionsHelper`, `blockTitle.choose` (“Highlight this topic”), the institution card labels and `countLine.splitInstitution`, and the methodology field and section on institutions.
 
-**Answered 2026-12-06 (see DECISIONS):** 30 (required once v2 is live; still open as a task), 31 (accepted), 32 (Commission in neither the tiles nor the dropdown), 33 (no counts on tiles), 34 (keep “Not specified” tile).
+**Answered 2026-12-06 (see DECISIONS):** 30 (required once v2 is live; still open as a task), 31 (accepted), 32 (Commission in neither the tiles nor the dropdown; reversed 2026-12-12: tile and dropdown entry), 33 (no counts on tiles), 34 (keep “Not specified” tile).
 
 ## Raised with step 6 (2026-12-06)
 
@@ -71,11 +71,13 @@
 ## Raised with the homepage design tokens (2026-12-09)
 
 41. **Body weight:** the homepage sets body text in Roboto 400, the tracker in Roboto Light 300 (CLAUDE.md, BUILD_SPEC). Kept at 300. Switch to 400 to match the homepage? That needs the 400 woff2 files in `fonts/`.
-42. **Yellow on the question cards:** their hover fill is Sunglow (commit “card hover yellow”, 2026-12-06, kept as is), while CLAUDE.md rule 7 says yellow means only “matches the current search or filter”. An earlier DECISIONS entry says the hover is Jet. Which one?
-43. **Homepage details not verified:** whether the homepage honours `prefers-reduced-motion`, its pointer script and the `land` keyframe. The tracker's fill handler was written from the CSS hooks alone. Check against the homepage source repository if it is available.
+42. **Homepage details not verified:** whether the homepage honours `prefers-reduced-motion`, its pointer script and the `land` keyframe. The tracker's fill handler was written from the CSS hooks alone. Check against the homepage source repository if it is available.
 
 ## Raised with the first nightly data sync (2026-12-09)
 
-44. **Council of the EU (HWPCI, PSC, RELEX) and the Court of Justice of the EU are no longer in the published data** (links on norm B, and norm E for the Court), since the sync of 2026-12-08. The client confirmed only the European Court of Human Rights removal (29). Are these two removals also intentional? The data stays as supplied either way.
 45. **Make the v2 columns required now** (30): `data/` is v2 since 2026-12-08, so the condition of question 30 is met. That removes the v1 code path, its copy variants and `tests/fixtures/v1`. It changes app behaviour, so it is not part of the test fix.
 46. **Optional extra gate in the nightly job:** `node --test tests/unit/live-data.test.js` needs no `npm install` and could run next to `check-data` before the commit (parsed totals = the data step's counts, every link counted once). Not applied.
+
+## Raised with the Commission tile (2026-12-12)
+
+47. **Commission text that still says it has no tile or is not listed** (kept as is until the owner decides; only the helper sentence under the search box was removed): in `copy.json`: `institutions.notListed` and `tiles.institution.note` (the note under the institution tiles: “…the Court of Justice of the EU and the European Commission are not listed as institutions…”); `commissionNote` v2 heading (“Where is the European Commission?”) and body (“…so it has no institution tile or filter entry…”); the methodology field “institution (primary, secondary)” (“…coded but has no tile or filter entry…”); the methodology section “The European Commission” v2 (“…it has neither an institution tile nor an entry in the institution filter…”); the “To confirm” box of “Institutions not listed” (“…whether the European Commission should stay out of the institution tiles and the institution filter”, hidden while `SHOW_DRAFT_MARKERS` is off). The “Institutions not listed” paragraph itself no longer names the Commission (owner's edit). Also: the “Why?” link label now belongs to the v1 helper only; BUILD_SPEC section 13 (“European Commission not coded per norm”, from the report) and a code comment in `detail-panel.js` (“v2: why it has no tile”). New wording for each?

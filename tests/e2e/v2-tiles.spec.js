@@ -4,11 +4,18 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { useFixture, fixtureLinks, fixtureNorms, fixtureVersion } from './fixture.js';
+import { SHOW_DRAFT_MARKERS } from '../../src/config.js';
+import { forData } from '../../src/ui/dom.js';
+
+const copy = JSON.parse(readFileSync(new URL('../../src/content/copy.json', import.meta.url), 'utf8'));
 
 const ready = (page) => page.waitForSelector('#app[data-state="ready"]');
 const gridDots = (page, status) => page.locator(`.dot-grid button.dot${status ? `[data-status="${status}"]` : ''}`);
 const links = fixtureLinks();
-const NOT_LISTED = ['European Commission', 'Commission', 'Council', 'Parliament', 'Court of Justice'];
+const NOT_LISTED = ['Council', 'Parliament', 'Court of Justice'];
+// The 9 institution tiles in config order (src/config.js INSTITUTIONS, alphabetical by label): [tile label, value].
+const INSTITUTION_TILES = [['CERT-EU', 'CERT-EU'], ['Commission', 'European Commission'], ['EDA', 'EDA'], ['EDPS', 'EDPS'],
+  ['EEAS', 'EEAS'], ['ENISA', 'ENISA'], ['eu-LISA', 'eu-LISA'], ['Eurojust', 'Eurojust'], ['Europol', 'Europol']];
 
 async function expectNoSeriousAxe(page, label) {
   const { violations } = await new AxeBuilder({ page }).exclude('.motion-ghost').analyze();
@@ -47,14 +54,14 @@ test('landing: three inverted question tiles (white on Electric Blue), no data b
 });
 
 for (const view of ['1', '2']) {
-  test(`view ${view}: every institution tile lights up exactly its links; no Commission, Council, Parliament or Court tile`, async ({ page }) => {
+  test(`view ${view}: every institution tile lights up exactly its links, the Commission included; no Council, Parliament or Court tile`, async ({ page }) => {
     await page.goto(`./?view=${view}`);
     await ready(page);
     await page.getByRole('button', { name: /How is it relevant to my institution/ }).click();
     const row = page.locator('.tile-row--institution');
     await expect(row).toBeVisible();
     const tiles = row.locator('.tile');
-    await expect(tiles).toHaveCount(8);
+    await expect(tiles.locator('.tile__name')).toHaveText(INSTITUTION_TILES.map(([label]) => label));
     const names = await tiles.locator('.tile__name').allTextContents();
     for (const n of NOT_LISTED) expect(names.some((x) => x.includes(n))).toBe(false);
     await expect(row).toContainText('The Council of the EU, the European Parliament, the Court of Justice of the EU and the European Commission are not listed as institutions.');
@@ -62,8 +69,9 @@ for (const view of ['1', '2']) {
     await expect(page.locator('.matrix')).toHaveCount(0);
     await expectNoSeriousAxe(page, `institution path v${view}`);
 
-    for (const name of names) {
-      const tile = tiles.filter({ has: page.locator('.tile__name', { hasText: new RegExp(`^${name}$`) }) });
+    for (const [i, [label, name]] of INSTITUTION_TILES.entries()) {
+      const tile = tiles.nth(i);
+      await expect(tile.locator('.tile__name')).toHaveText(label);
       await tile.click();
       await expect(tile).toHaveAttribute('aria-pressed', 'true');
       const p = links.filter((l) => l.institution_primary === name).length;
@@ -83,14 +91,17 @@ for (const view of ['1', '2']) {
   });
 }
 
-test('institution dropdown with the filters: the 8 tile institutions, no Commission', async ({ page }) => {
+test('institution dropdown with the filters: the 9 tile institutions, the Commission included', async ({ page }) => {
   await page.goto('./?by=topic');
   await ready(page);
   const select = page.locator('#f-institution');
   await expect(page.getByLabel('Institution', { exact: true })).toBeVisible();
-  await expect(select.locator('option')).toHaveCount(9); // “All institutions” + 8
-  await expect(select.locator('option', { hasText: 'Commission' })).toHaveCount(0);
-  await expect(page.locator('.tile-row--institution .tile', { hasText: 'Commission' })).toHaveCount(0);
+  await expect(select.locator('option')).toHaveText(['All institutions', ...INSTITUTION_TILES.map(([label]) => label)]);
+  expect(await select.locator('option').evaluateAll((os) => os.slice(1).map((o) => o.value))).toEqual(INSTITUTION_TILES.map(([, v]) => v));
+  await select.selectOption('European Commission');
+  await expect(page).toHaveURL(/institution=European\+Commission/);
+  await expect(page.locator('.chip')).toHaveText(['Institution: Commission×']);
+  await expect(gridDots(page, 'full')).toHaveCount(links.filter((l) => l.institution_primary === 'European Commission').length);
   await select.selectOption('ENISA');
   await expect(page).toHaveURL(/institution=ENISA/);
   await expect(page.locator('.chip')).toHaveText(['Institution: ENISA×']);
@@ -180,14 +191,16 @@ test('topic tile highlights its block and dims the others; all dots stay', async
   await expect(page.locator('.matrix')).toBeVisible();
 });
 
-test('Commission explanation near the search: helper line and note, both linking to the methodology', async ({ page }) => {
-  await page.goto('./?by=topic');
-  await ready(page);
+test('Commission explanation: no helper line under the search with v2 data (the Commission has a tile); the note links to the methodology', async ({ page }) => {
+  for (const view of ['1', '2']) {
+    await page.goto(`./?view=${view}&by=topic`);
+    await ready(page);
+    await expect(page.locator('.helper')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText('of the 192 links but has no tile or filter entry');
+  }
   const n = links.filter((l) => l.institution_primary === 'European Commission' || l.institution_secondary === 'European Commission').length;
-  const helper = page.locator('.combo .helper');
-  await expect(helper).toContainText(`The European Commission is an institution on ${n} of the 192 links but has no tile or filter entry.`);
-  await helper.getByRole('link', { name: 'Why?' }).click();
-  await expect(page).toHaveURL(/tab=methodology.*#commission$/);
+  await page.goto('./?tab=methodology');
+  await ready(page);
   await expect(page.locator('#commission')).toContainText(`it is an institution on ${n} of the 192 links`);
 
   await page.goto('./?by=topic&q=Commission');
@@ -211,10 +224,11 @@ test('methodology with v2 data: contents, v2 text, To confirm boxes, downloads, 
   // 7 job categories and no empty primary job: no “Not specified” sentences
   await expect(page.locator('.meth-body')).toContainText('The professional group the link matters most for: 7 categories.');
   await expect(page.locator('#topics-jobs')).toContainText('The seven topics, seven job categories and the institutions');
-  await expect(page.locator('#topics-jobs .to-confirm')).toContainText('Confirmed as intentional by the client: the job categories, including Military and Human rights actor');
+  if (SHOW_DRAFT_MARKERS) await expect(page.locator('#topics-jobs .to-confirm')).toContainText('Confirmed as intentional by the client: the job categories, including Military and Human rights actor');
   await expect(page.locator('.meth-body')).not.toContainText('Not specified');
-  // open points 1–8 of INSTRUCTIONS v2 (source, do-dont, topics-jobs, counts, types, institutions, limits, preparation) + the Commission
-  await expect(page.locator('.to-confirm')).toHaveCount(9);
+  // one box per v2 methodology section with a “confirm” text in copy.json, none when the draft markers are off
+  const confirms = copy.methodology.sections.filter((s) => (!s.data || s.data === 'v2') && forData(s.confirm, 'v2')).length;
+  await expect(page.locator('.to-confirm')).toHaveCount(SHOW_DRAFT_MARKERS ? confirms : 0);
   const files = await page.locator('.downloads a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
   expect(files).toContain('data/norms_tracker_data_v2.xlsx');
   expect(files).not.toContain('data/norms_tracker_data_v1.xlsx');
@@ -280,7 +294,7 @@ test('counts on the page match the CSVs: methodology totals, matrix cells = dots
   await page.getByRole('link', { name: 'Methodology' }).click();
   await expect(page.locator('.meth-body')).toContainText('The tracker holds 192 links across the 11 norms and 88 items.');
   await expect(page.locator('#institutions')).toContainText('are not listed as institutions');
-  await expect(page.locator('#institutions .to-confirm')).toBeVisible();
+  await expect(page.locator('#institutions .to-confirm')).toHaveCount(SHOW_DRAFT_MARKERS ? 1 : 0);
 });
 
 test.describe('mobile', () => {
@@ -288,7 +302,7 @@ test.describe('mobile', () => {
   test('institution tiles wrap, list fallback shows the matches, no horizontal scroll', async ({ page }) => {
     await page.goto('./?by=institution&institution=EEAS');
     await ready(page);
-    await expect(page.locator('.tile-row--institution .tile')).toHaveCount(8);
+    await expect(page.locator('.tile-row--institution .tile')).toHaveCount(INSTITUTION_TILES.length);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     await expect(page.locator('.dot-grid button.dot')).toHaveCount(0); // mobile: list, not the dot grid
