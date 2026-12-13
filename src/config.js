@@ -174,11 +174,7 @@ export const META_KEYS = Object.freeze([
 
 export const SEARCH_DEBOUNCE_MS = 150;
 
-/** Layouts (BUILD_SPEC 8): '1' = fixed topic blocks, '2' = adaptive. The default is left out of the URL. */
-export const VIEWS = Object.freeze(["1", "2"]);
-export const DEFAULT_VIEW = "2";
-
-/** View 2: at or below this many visible links, each link is shown as a card (BUILD_SPEC 5.7). Tune by eye. */
+/** At or below this many visible links, each link is shown as a card (BUILD_SPEC 5.7). Tune by eye. */
 export const CARD_THRESHOLD = 12;
 
 /**

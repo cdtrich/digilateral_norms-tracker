@@ -12,11 +12,6 @@ export function countBy(links, key) {
   return m;
 }
 
-/** Links per primary topic (grid blocks are always grouped by primary topic). */
-export function blockCounts(links) {
-  return countBy(links, 'topic_primary');
-}
-
 /** Dot order inside a norm group: type (config order), then entity name. */
 export function compareDots(a, b) {
   const ta = TYPES.indexOf(a.entity?.type);
@@ -53,7 +48,7 @@ export function blockNormDots(links, norms) {
  * hit: at least one link of the cell (primary or secondary) has status full or partial.
  * hitLevel: 'full' when any of those links is full, else 'partial' when any is partial, else null.
  * secondaryHits (default true): when false, only the links a cell counts at primary level can make it a hit
- * (view 2, topic mode: the cell shows the primary count only, so its colour follows that number).
+ * (topic mode: the cell shows the primary count only, so its colour follows that number).
  * @returns Map<norm_id, Map<value, {primary, secondary, hit, hitLevel}>>
  */
 export function matrixCells(links, norms, columns, mode, statusFn = null, { secondaryHits = true } = {}) {
@@ -75,34 +70,6 @@ export function matrixCells(links, norms, columns, mode, statusFn = null, { seco
     if (s) { s.secondary += 1; if (secondaryHits) mark(s, status); }
   }
   return out;
-}
-
-/**
- * Drill-down tree for one topic block (BlockFocus, mobile list): norm › type › item.
- * Norms in `norms` order, types in config order, items by name. Counts are links within the block.
- */
-export function blockTree(links, norms, topic) {
-  const inBlock = links.filter((l) => l.topic_primary === topic);
-  return norms
-    .map((norm) => {
-      const ls = inBlock.filter((l) => l.norm_id === norm.norm_id);
-      const types = [...TYPES, ...new Set(ls.map((l) => l.entity?.type).filter((t) => !TYPES.includes(t)))]
-        .map((type) => {
-          const tl = ls.filter((l) => l.entity?.type === type);
-          const byEntity = new Map();
-          for (const l of tl) {
-            if (!byEntity.has(l.entity_id)) byEntity.set(l.entity_id, []);
-            byEntity.get(l.entity_id).push(l);
-          }
-          const items = [...byEntity.entries()]
-            .map(([entityId, el]) => ({ entityId, entity: el[0].entity, links: el.sort(compareDots) }))
-            .sort((a, b) => (a.entity?.name ?? '').localeCompare(b.entity?.name ?? '', 'en', { sensitivity: 'base' }));
-          return { type, count: tl.length, items };
-        })
-        .filter((t) => t.count > 0);
-      return { normId: norm.norm_id, norm, count: ls.length, links: ls.sort(compareDots), types };
-    })
-    .filter((n) => n.count > 0);
 }
 
 const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];

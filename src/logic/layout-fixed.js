@@ -1,4 +1,4 @@
-// View 1 layout (and view 2 with “Show non-matching dots”): every link, in fixed topic blocks with
+// Lens layout (a chosen topic, the job and institution paths) and “Show non-matching dots”: every link, in fixed topic blocks with
 // norm groups inside. Positions never depend on the criteria; only the dot state does (BUILD_SPEC 5.8, 7).
 import { TOPICS } from '../config.js';
 import { blockNormDots } from './aggregate.js';

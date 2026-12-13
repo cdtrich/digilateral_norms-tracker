@@ -1,4 +1,4 @@
-// View 2 layout (BUILD_SPEC 5.5–5.8): only matching links are laid out, grouped by the first of
+// Adaptive layout (BUILD_SPEC 5.5–5.8): only matching links are laid out, grouped by the first of
 // Topic → Norm → Type that no criterion pins; few links become cards. Pure: no DOM.
 import { CARD_THRESHOLD, TYPES } from '../config.js';
 import { createMatcher, STATUS } from './match.js';
