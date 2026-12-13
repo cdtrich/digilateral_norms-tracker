@@ -71,7 +71,7 @@ export function createLeftPanel(ctx) {
   // Mobile: filters collapse behind a toggle; search stays visible.
   const filtersId = 'filters';
   const filterToggle = h('button', { type: 'button', class: 'btn filter-toggle', 'aria-expanded': 'false', 'aria-controls': filtersId }, c.filterToggle);
-  // Checkboxes: secondary matches (both views), non-matching dots (view 2 only).
+  // Checkboxes: secondary matches (both views), non-matching dots (only where it can act: canShowNonMatching).
   const checkbox = (key, label) => {
     const input = h('input', { type: 'checkbox', id: `f-${key}`, class: 'check__input' });
     input.addEventListener('change', () => store.set({ [key]: input.checked }));
@@ -100,7 +100,7 @@ export function createLeftPanel(ctx) {
       search.hidden = view2;
       combo.el.hidden = !view2;
       combo.update(state);
-      checks[1].el.hidden = !view2;
+      checks[1].el.hidden = !view.nonMatchingToggle;
       for (const x of checks) x.input.checked = state[x.key];
       opening.hidden = !view.opening;
       controls.hidden = view.opening;

@@ -49,7 +49,7 @@ test('view 2 is the default; V1 all dots in topic blocks, count line, no chips',
   await expect(page.locator('#count-heading')).toHaveText('192 links');
   await expect(page.locator('.chip')).toHaveCount(0);
   await expect(page.getByLabel('Find an item')).toBeVisible();
-  await expect(page.getByLabel('Show non-matching dots')).not.toBeChecked();
+  await expect(page.getByLabel('Show non-matching dots')).toBeHidden(); // nothing chosen: nothing to fade
   await expect(page.getByLabel('Include secondary matches')).toBeChecked();
   await expectNoSeriousAxe(page, 'V1');
 });
@@ -177,16 +177,44 @@ test('V6 Commission search: list mode (no Commission note), the four items’ li
   await expect(page.locator('article.card')).toHaveCount(1);
 });
 
-test('V7 show non-matching dots: fixed blocks, all 192 dots, non-matches pale', async ({ page }) => {
-  await page.goto(`./?by=topic&${STAB}`);
+test('V7 show non-matching dots: from norm C (17 dots by topic) to fixed blocks, all 192 dots, non-matches pale', async ({ page }) => {
+  await page.goto('./?by=topic&norm=C');
   await ready(page);
-  await page.getByLabel('Show non-matching dots').check();
+  await expect(gridDots(page)).toHaveCount(17);
+  await expect(gridDots(page, 'none')).toHaveCount(0);
+  const box = page.getByLabel('Show non-matching dots');
+  await expect(box).toBeVisible();
+  await expect(box).not.toBeChecked();
+  await box.check();
   await expect(page).toHaveURL(/non=1/);
+  await expect(page.locator('body')).toHaveAttribute('data-layout', 'adaptive');
   await expect(gridDots(page)).toHaveCount(192);
-  await expect(gridDots(page, 'none')).toHaveCount(99);
+  await expect(gridDots(page, 'full')).toHaveCount(17);
+  await expect(gridDots(page, 'none')).toHaveCount(175);
   await expect(page.locator('.dot-grid .block')).toHaveCount(7);
   await expect(page.locator('.legend:visible')).toContainText('No match (shown because “Show non-matching dots” is on)');
   await expectNoSeriousAxe(page, 'V7');
+  await box.uncheck();
+  await expect(page).not.toHaveURL(/non=1/);
+  await expect(gridDots(page)).toHaveCount(17);
+});
+
+test('“Show non-matching dots” is shown only where it can act (owner, 2026-12-13)', async ({ page }) => {
+  const box = page.getByLabel('Show non-matching dots');
+  for (const qs of ['by=topic&norm=C', 'by=topic&q=NIS2', `by=topic&item=${EEAS}`, 'by=topic&type=Legislation']) {
+    await page.goto(`./?${qs}`);
+    await ready(page);
+    await expect(box, qs).toBeVisible();
+  }
+  // A lens draws every dot already; with nothing chosen there is nothing to fade; view 1 never shows it.
+  // non=1 in the URL is kept but does nothing there: the legend keeps the lens wording.
+  for (const qs of ['by=topic', `by=topic&${STAB}`, `by=topic&${STAB}&norm=C`, 'by=job', 'by=job&job=Diplomat&norm=C',
+    'by=institution&norm=C', 'by=institution&institution=EEAS', 'view=1&by=topic&norm=C']) {
+    await page.goto(`./?${qs}&non=1`);
+    await ready(page);
+    await expect(box, qs).toBeHidden();
+    await expect(page.locator('.legend:visible').getByText('shown because'), qs).toBeHidden();
+  }
 });
 
 test('topic block titles are clickable and highlight the topic; no block counts', async ({ page }) => {

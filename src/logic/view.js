@@ -2,7 +2,7 @@
 import { TOPICS, JOBS, INSTITUTIONS, ORIENTATIONS, CARD_THRESHOLD } from '../config.js';
 import { createMatcher, statusOfLinks, STATUS } from './match.js';
 import { resolveSearch } from './search.js';
-import { isOpening, isAdaptive, isLens, itemIsCriterion, criteriaOf, CRITERIA_KEYS } from './state.js';
+import { isOpening, isAdaptive, isLens, itemIsCriterion, criteriaOf, canShowNonMatching, CRITERIA_KEYS } from './state.js';
 import { fixedLayout } from './layout-fixed.js';
 import { adaptiveLayout } from './layout-adaptive.js';
 
@@ -72,13 +72,15 @@ export function institutionTiles(model) {
 export function derive(model, state) {
   const adaptive = isAdaptive(state);
   const lens = isLens(state);
+  const nonMatchingToggle = canShowNonMatching(state);
+  const showNonMatching = state.non && nonMatchingToggle; // the box acts only where it is shown
   const search = resolveSearch(model.entities, state.q, { all: state.all });
   const criteria = criteriaOf(state);
   const matcherOpts = { searchMatches: search.matches, includeSecondary: state.sec };
   const matcher = createMatcher(criteria, matcherOpts);
   const { byId: statusById, totals } = statusOfLinks(model.links, matcher);
   const layout = adaptive
-    ? adaptiveLayout(model.links, criteria, { ...matcherOpts, norms: model.norms, showNonMatching: state.non || lens, cardThreshold: CARD_THRESHOLD })
+    ? adaptiveLayout(model.links, criteria, { ...matcherOpts, norms: model.norms, showNonMatching: showNonMatching || lens, cardThreshold: CARD_THRESHOLD })
     : fixedLayout(model.links, model.norms);
   const chips = chipKeys(itemIsCriterion(state)).filter((k) => String(state[k] ?? '').trim() !== '').map((k) => ({
     key: k, value: state[k], label: criterionLabel(k, state[k].trim?.() ?? state[k], model),
@@ -136,6 +138,8 @@ export function derive(model, state) {
   return {
     adaptive,
     lens,
+    nonMatchingToggle,
+    showNonMatching,
     showMatrix,
     criteria,
     layout,

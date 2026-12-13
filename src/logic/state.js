@@ -44,6 +44,14 @@ export const itemIsCriterion = (state) => isAdaptive(state);
  */
 export const isLens = (state) => state.by === 'job' || state.by === 'institution' || (state.by === 'topic' && state.topic !== '');
 
+/**
+ * “Show non-matching dots” can only act in view 2 on the topic path with no topic chosen and an item, search
+ * or filter set: every lens already draws all dots with non-matches pale, and with nothing chosen there is
+ * nothing to fade (owner, 2026-12-13). Elsewhere the box is hidden and `non` has no effect.
+ */
+export const canShowNonMatching = (state) =>
+  isAdaptive(state) && state.by === 'topic' && state.topic === '' && (hasCriteria(state) || String(state.item ?? '') !== '');
+
 /** The active criteria of a state as an object (empty strings for inactive ones). */
 export function criteriaOf(state) {
   const c = Object.fromEntries(CRITERIA_KEYS.map((k) => [k, state[k]]));

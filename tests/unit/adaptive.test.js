@@ -9,7 +9,7 @@ import { adaptiveLayout, groupingDimension, countLabel } from '../../src/logic/l
 import { fixedLayout } from '../../src/logic/layout-fixed.js';
 import { createMatcher, matchLevel } from '../../src/logic/match.js';
 import { suggestItems } from '../../src/logic/search.js';
-import { parseQuery, serializeQuery, DEFAULT_STATE, clearAll, criteriaOf } from '../../src/logic/state.js';
+import { parseQuery, serializeQuery, DEFAULT_STATE, clearAll, criteriaOf, canShowNonMatching } from '../../src/logic/state.js';
 import { derive, countLine } from '../../src/logic/view.js';
 import { TYPES, CARD_THRESHOLD, DEFAULT_VIEW } from '../../src/config.js';
 import { loadFixtureModel, fixtureRaw } from './helpers.js';
@@ -120,6 +120,31 @@ test('5.8 show non-matching dots: the fixed layout of view 1, every link, same p
   assert.deepEqual(L.groups.map((g) => g.links.map((l) => l.link_id)), fixed.groups.map((g) => g.links.map((l) => l.link_id)));
   assert.equal(L.visible, 93); // the count line still counts matches
   assert.equal(L.groups.reduce((a, g) => a + g.n, 0), 192);
+});
+
+test('5.8 “Show non-matching dots” is offered only in view 2, topic path, no topic, with an item, search or filter', () => {
+  const S = (p) => ({ ...DEFAULT_STATE, view: '2', by: 'topic', ...p });
+  for (const p of [{ norm: 'C' }, { q: 'NIS2' }, { item: EEAS }, { type: 'Legislation' }, { orientation: 'prohibitive' }])
+    assert.equal(canShowNonMatching(S(p)), true, JSON.stringify(p));
+  for (const p of [{}, { topic: STAB }, { topic: STAB, norm: 'C' }, { by: 'job' }, { by: 'job', job: 'Diplomat', norm: 'C' },
+    { by: 'institution', norm: 'C' }, { by: 'institution', institution: 'EEAS' }, { view: '1', norm: 'C' }])
+    assert.equal(canShowNonMatching(S(p)), false, JSON.stringify(p));
+});
+
+test('5.8 the box acts where it is offered and nowhere else (a non=1 left in the URL does nothing on a lens)', () => {
+  const S = (p) => ({ ...DEFAULT_STATE, view: '2', by: 'topic', ...p });
+  const on = derive(m, S({ norm: 'C', non: true }));
+  const off = derive(m, S({ norm: 'C', non: false }));
+  assert.equal(on.showNonMatching, true);
+  assert.equal(on.layout.fixed, true);
+  assert.equal(on.layout.groups.reduce((a, g) => a + g.n, 0), m.links.length);
+  assert.equal(off.layout.fixed, false);
+  assert.equal(off.layout.groups.reduce((a, g) => a + g.n, 0), m.links.filter((l) => l.norm_id === 'C').length);
+  for (const p of [{ topic: STAB }, { by: 'job', job: 'Diplomat' }, { by: 'institution', institution: 'EEAS' }]) {
+    const v = derive(m, S({ ...p, non: true }));
+    assert.equal(v.nonMatchingToggle, false, JSON.stringify(p));
+    assert.equal(v.showNonMatching, false, JSON.stringify(p));
+  }
 });
 
 // ── 5.9 combobox ────────────────────────────────────────────────────────────────────────────────
