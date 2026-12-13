@@ -1,4 +1,4 @@
-// View 2 motion (BUILD_SPEC 11): FLIP with the Web Animations API, keyed by link_id. No dependency.
+// Motion (BUILD_SPEC 11): FLIP with the Web Animations API, keyed by link_id. No dependency.
 // Leavers shrink and fade (as ghosts outside the grid), stayers move from where they were, enterers grow in,
 // and a dot that becomes a card (or back) grows out of / into its old place.
 // A new update cancels the running animations and starts from what is on screen now.

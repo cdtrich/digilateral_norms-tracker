@@ -1,4 +1,4 @@
-// View 2 card mode (BUILD_SPEC 5.7): one card per link when few links are visible.
+// Card mode (BUILD_SPEC 5.7): one card per link when few links are visible.
 import { h, fmt, typeBadge, setChildren } from './dom.js';
 import { matchLevel, STATUS } from '../logic/match.js';
 import { shortInstitution } from '../logic/view.js';

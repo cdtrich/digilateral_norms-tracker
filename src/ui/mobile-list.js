@@ -1,7 +1,5 @@
-// Mobile (S7): drill-down list topics › norms › types › items, using the same block/bnorm/btype state as BlockFocus.
-import { TOPIC_LAYOUT } from '../config.js';
-import { h, normTag, typeBadge, plural } from './dom.js';
-import { blockCounts, blockTree } from '../logic/aggregate.js';
+// Mobile (V8): the adaptive groups as a list; rows open in place, cards for small sets.
+import { h, normTag, typeBadge } from './dom.js';
 import { STATUS } from '../logic/match.js';
 import { cardElement, updateCard } from './cards.js';
 
@@ -19,51 +17,8 @@ export function matchChips(links, view, copy) {
     partial ? h('span', { class: 'mchip' }, h('span', { class: 'dot dot--static', 'data-status': 'partial', 'aria-hidden': 'true' }), ` ${partial} ${partial === 1 ? copy.mobile.secondaryOne : copy.mobile.secondaryMany}`) : null);
 }
 
-export function renderMobileList(ctx, state, view) {
-  const { model, copy, actions } = ctx;
-  const row = (props, ...children) => h('li', {}, h('button', { type: 'button', class: 'm-row', ...props }, ...children));
-
-  if (!state.block) {
-    const counts = blockCounts(model.links);
-    const order = [...TOPIC_LAYOUT.flat().filter((t) => counts.has(t)), ...[...counts.keys()].filter((t) => !TOPIC_LAYOUT.flat().includes(t))]
-      .sort((a, b) => counts.get(b) - counts.get(a));
-    return h('ul', { class: 'm-list' }, order.map((topic) => {
-      const tree = blockTree(model.links, model.norms, topic);
-      const links = tree.flatMap((n) => n.links);
-      return row({ onClick: () => actions.focusBlock(topic), 'aria-label': `${topic}, ${counts.get(topic)} links` },
-        h('span', { class: 'm-row__title' }, topic),
-        h('span', { class: 'm-row__count' }, String(counts.get(topic))),
-        h('span', { class: 'm-bar', 'aria-hidden': 'true' },
-          tree.map((n) => h('span', { class: `m-bar__seg${n.norm.orientation === 'prohibitive' ? ' is-dont' : ''}`, style: `flex-grow:${n.count}`, title: `Norm ${n.normId}: ${n.count}` }, n.normId))),
-        matchChips(links, view, copy));
-    }));
-  }
-
-  const tree = blockTree(model.links, model.norms, state.block);
-  if (!state.bnorm) {
-    return h('ul', { class: 'm-list' }, tree.map((n) => row({ onClick: () => actions.drill({ bnorm: n.normId }) },
-      h('span', { class: 'm-row__title' }, h('span', { class: 'norm-letter' }, n.normId), normTag(n.norm.orientation), ` ${n.norm.title}`),
-      h('span', { class: 'm-row__count' }, String(n.count)),
-      matchChips(n.links, view, copy))));
-  }
-  const norm = tree.find((n) => n.normId === state.bnorm);
-  if (!norm) return h('p', {}, '—');
-  if (!state.btype) {
-    return h('ul', { class: 'm-list' }, norm.types.map((t) => row({ onClick: () => actions.drill({ btype: t.type }) },
-      h('span', { class: 'm-row__title' }, typeBadge(t.type)),
-      h('span', { class: 'm-row__count' }, String(t.count)),
-      matchChips(t.items.flatMap((i) => i.links), view, copy))));
-  }
-  const type = norm.types.find((t) => t.type === state.btype);
-  return h('ul', { class: 'm-list' }, (type?.items ?? []).map((it) => row({
-    'data-entity': it.entityId, onClick: (e) => actions.select(it.entityId, e.currentTarget) },
-    h('span', { class: 'm-row__title' }, it.entity?.name ?? it.entityId),
-    h('span', { class: 'm-row__count' }, `${it.links.length} ${plural(it.links.length, 'link', 'links')}`),
-    matchChips(it.links, view, copy))));
-}
-
 /**
- * View 2 mobile (V8): the adaptive groups as a drill-down list. Cards for small sets; otherwise each group
+ * Mobile (V8): the adaptive groups as a list. Cards for small sets; otherwise each group
  * row opens in place (sub-groups, then the links as cards). Expanded rows are UI-only (`ctx.ui.mobileOpen`).
  */
 export function renderMobileAdaptive(ctx, state, view) {

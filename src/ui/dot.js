@@ -1,4 +1,4 @@
-// One dot = one link. Shared by the dot grid, block focus and item rows.
+// One dot = one link. Used by the dot grid.
 import { h, orientationWord } from './dom.js';
 import { shortTopic, shortJob, shortInstitution, statusText } from '../logic/view.js';
 
@@ -30,51 +30,40 @@ export function dotButton(link, { onSelect } = {}) {
 }
 
 /**
- * Update a dot. `display` is what it looks like (may be dimmed by a selection); `ring` is 'selected'
- * (the clicked dot: black ring as on hover), 'linked' (other links of the item while a filter is on) or null;
- * `note` is the state line for the label and tooltip ('' when there is nothing to say).
+ * Update a dot. `display` is its match state; `ring` is 'selected' (the clicked dot: black ring as on hover)
+ * or null; `note` is the state line for the label and tooltip ('' when there is nothing to say).
  */
 export function updateDot(el, { display, ring, note }) {
   if (el.dataset.status !== display) el.dataset.status = display;
   el.dataset.note = note;
   el.classList.toggle('is-selected', ring === 'selected');
-  el.classList.toggle('is-linked', ring === 'linked');
   const label = dotLabel(el._link, note);
   if (el.getAttribute('aria-label') !== label) el.setAttribute('aria-label', label);
 }
 
 /**
  * Display options for a link’s dot. `selectedLink` is the link_id of the clicked dot (UI-only, not in the URL).
- * No filter + item selected: “Selected” / “Linked (same item)” / “Not linked”.
- * Filter on: the match status, plus “· selected” on the clicked dot. Nothing active: no note.
+ * The match status (“Matches”, “Secondary match”, “No match”), plus “· selected” on the clicked dot.
+ * Nothing active: no note (“Selected” alone on a clicked dot).
  */
 export function dotView(link, view, selectedLink, copy) {
   const sameItem = link.entity_id === view.selectedEntity;
   const clicked = sameItem && link.link_id === selectedLink;
   const t = copy.dot;
-  let note;
-  if (view.dimmed) note = clicked ? t.selected : sameItem ? t.linked : t.notLinked;
-  else {
-    const st = statusText(view.statusById.get(link.link_id));
-    note = [st && cap(st), clicked ? t.selectedSuffix : ''].filter(Boolean).join(' · ');
-    if (!st && clicked) note = t.selected;
-  }
+  const st = statusText(view.statusById.get(link.link_id));
+  let note = [st && cap(st), clicked ? t.selectedSuffix : ''].filter(Boolean).join(' · ');
+  if (!st && clicked) note = t.selected;
   return {
-    display: view.displayById.get(link.link_id),
-    // View 2: the item is a filter, so every visible dot is the item’s; only the clicked dot gets a ring.
-    ring: clicked ? 'selected' : sameItem && !view.dimmed && !view.adaptive ? 'linked' : null,
+    display: view.statusById.get(link.link_id),
+    // The item is a criterion, so its dots already show as matches; only the clicked dot gets a ring.
+    ring: clicked ? 'selected' : null,
     note,
   };
 }
 
-/** Decorative (non-interactive) dot, e.g. inside an item row whose button carries the label. */
-export function staticDot(status, selected) {
-  return h('span', { class: `dot dot--static${selected ? ' is-linked' : ''}`, 'data-status': status, 'aria-hidden': 'true' });
-}
-
 /**
  * Roving tabindex + arrow keys inside a container of dots (BUILD_SPEC 10).
- * Left/Right ±1, Up/Down ±rowLength, Home/End. `selector` picks the items (dots, or cards in view 2).
+ * Left/Right ±1, Up/Down ±rowLength, Home/End. `selector` picks the items (dots, or cards).
  */
 export function enableRoving(container, rowLength = 6, selector = 'button.dot') {
   container.addEventListener('keydown', (ev) => {

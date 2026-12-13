@@ -1,5 +1,5 @@
-// Left column: intro, opening question tiles (S0), then the controls (S1+): explore by, search, filters.
-import { TYPES, ORIENTATIONS, SEARCH_DEBOUNCE_MS } from '../config.js';
+// Left column: intro, opening question tiles (S0), then the controls (S1+): explore by, “Find an item”, filters.
+import { TYPES, ORIENTATIONS } from '../config.js';
 import { h, fmt, forData, append } from './dom.js';
 import { orderedTopics, orderedJobs, institutionTiles, shortInstitution } from '../logic/view.js';
 import { createCombobox } from './combobox.js';
@@ -26,26 +26,13 @@ export function createLeftPanel(ctx) {
     h('span', { class: 'field__label', id: 'explore-by-label' }, c.exploreBy),
     h('div', { class: 'seg', role: 'group', 'aria-labelledby': 'explore-by-label' }, byBtns));
 
-  // Search
-  const input = h('input', { type: 'search', id: 'search', class: 'input', autocomplete: 'off', spellcheck: 'false', placeholder: c.searchPlaceholder });
-  let timer = null;
-  const flush = () => { clearTimeout(timer); timer = null; store.set({ q: input.value }); };
-  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(flush, SEARCH_DEBOUNCE_MS); });
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); flush(); actions.searchEnter(); }
-    if (e.key === 'Escape' && input.value) { e.preventDefault(); e.stopPropagation(); input.value = ''; flush(); }
-  });
   // The Commission explanation near the search (v1: not coded per norm). None with v2 data: the Commission has a
   // tile and a filter entry (owner, 2026-12-12), so copy.json has no v2 variant and no helper line is shown.
   const helperText = forData(c.commissionHelper, model.generation);
   const helper = () => helperText == null ? null : h('p', { class: 'small helper' }, `${fmt(helperText, ctx.facts)} `,
     h('a', { href: '?tab=methodology#commission', onClick: (e) => { e.preventDefault(); actions.goMethodology('commission'); } }, c.commissionHelperLink));
-  const search = h('div', { class: 'field field--search' },
-    h('label', { class: 'field__label', for: 'search' }, c.searchLabel),
-    input,
-    helper());
 
-  // View 2: “Find an item” combobox (replaces the search box) with the same helper line.
+  // “Find an item” combobox, with the helper line (v1 data only).
   const combo = createCombobox(ctx);
   append(combo.el, [helper()]);
 
@@ -71,7 +58,7 @@ export function createLeftPanel(ctx) {
   // Mobile: filters collapse behind a toggle; search stays visible.
   const filtersId = 'filters';
   const filterToggle = h('button', { type: 'button', class: 'btn filter-toggle', 'aria-expanded': 'false', 'aria-controls': filtersId }, c.filterToggle);
-  // Checkboxes: secondary matches (both views), non-matching dots (only where it can act: canShowNonMatching).
+  // Checkboxes: secondary matches, non-matching dots (only where it can act: canShowNonMatching).
   const checkbox = (key, label) => {
     const input = h('input', { type: 'checkbox', id: `f-${key}`, class: 'check__input' });
     input.addEventListener('change', () => store.set({ [key]: input.checked }));
@@ -85,27 +72,22 @@ export function createLeftPanel(ctx) {
     filters.classList.toggle('is-open', open);
   });
 
-  const controls = h('div', { class: 'controls' }, exploreBy, search, combo.el, filterToggle, filters);
+  const controls = h('div', { class: 'controls' }, exploreBy, combo.el, filterToggle, filters);
   const el = h('aside', { class: 'left', 'aria-label': 'Explore controls' },
     h('p', { class: 'intro placeholder' }, copy.intro),
     opening,
     controls);
 
-  let view2 = false;
   return {
     el,
-    get input() { return view2 ? combo.input : input; },
+    get input() { return combo.input; },
     update(state, view) {
-      view2 = view.adaptive;
-      search.hidden = view2;
-      combo.el.hidden = !view2;
       combo.update(state);
       checks[1].el.hidden = !view.nonMatchingToggle;
       for (const x of checks) x.input.checked = state[x.key];
       opening.hidden = !view.opening;
       controls.hidden = view.opening;
       BY.forEach((by, i) => byBtns[i].setAttribute('aria-pressed', String(state.by === by)));
-      if (document.activeElement !== input && timer === null && input.value !== state.q) input.value = state.q;
       for (const s of selects) if (s.input.value !== state[s.key]) s.input.value = state[s.key];
     },
   };
