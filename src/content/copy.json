@@ -39,8 +39,6 @@
     "topic": "Topic",
     "job": "Job",
     "institution": "Institution",
-    "searchLabel": "Search items or institutions",
-    "searchPlaceholder": "e.g. NIS2, ENISA",
     "commissionHelper": {
       "v1": "The European Commission is not coded per norm."
     },
@@ -86,24 +84,15 @@
     "linkText": "digilateral.eu"
   },
   "legend": {
-    "default": "Link (no search or filter)",
-    "full": "Matches search or filters",
-    "partial": "Matches through a secondary topic, job or institution",
-    "none": "No match, or not the selected item",
     "do": "Norm asks states to act",
     "dont": "Norm asks states to refrain",
     "oneDot": "One dot = one link between a norm and an item."
   },
   "grid": {
-    "caption": "All topics · click a block to drill into norm › type › item",
-    "allTopics": "All topics",
     "viewAsTable": "View as table",
     "viewAsGrid": "View as dots",
-    "linksWord": "links",
     "tableCaption": "All links, grouped by topic. The last column shows whether a link matches the current search or filters.",
-    "tableHeaders": ["Item", "Type", "Norm", "Topic", "Job category", "Match"],
-    "escapeHint": "Press Escape or use the breadcrumb to go up one level.",
-    "focusEmpty": "No links in this view."
+    "tableHeaders": ["Item", "Type", "Norm", "Topic", "Job category", "Match"]
   },
   "jobPicker": {
     "notSpecifiedNote": "No job category in the source ({notSpecifiedNorms})."
@@ -141,7 +130,6 @@
     }
   },
   "mobile": {
-    "back": "Back",
     "matchOne": "match",
     "matchMany": "matches",
     "secondaryOne": "secondary match",
@@ -362,9 +350,7 @@
   },
   "dot": {
     "selected": "Selected",
-    "selectedSuffix": "selected",
-    "linked": "Linked (same item)",
-    "notLinked": "Not linked"
+    "selectedSuffix": "selected"
   },
   "legendV2": {
     "full": "Matches your selection",
