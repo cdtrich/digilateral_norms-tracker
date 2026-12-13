@@ -91,7 +91,7 @@
   "grid": {
     "viewAsTable": "View as table",
     "viewAsGrid": "View as dots",
-    "tableCaption": "All links, grouped by topic. The last column shows whether a link matches the current search or filters.",
+    "tableCaption": "Links shown, grouped by topic. The last column shows whether a link matches the current search or filters.",
     "tableHeaders": ["Item", "Type", "Norm", "Topic", "Job category", "Match"]
   },
   "jobPicker": {
