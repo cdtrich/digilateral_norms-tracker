@@ -35,7 +35,7 @@ export function createPanel(ctx) {
       "×",
     );
 
-  /** Near the search (BUILD_SPEC 5.3.3): why a search for the Commission returns little (v2: why it has no tile). */
+  /** Near the search (BUILD_SPEC 5.3.3): why a search for the Commission returns little; shown for a single-item or empty result. */
   function commissionNote() {
     const n = copy.commissionNote;
     return h(
@@ -43,17 +43,6 @@ export function createPanel(ctx) {
       { class: "commission-note", role: "note" },
       h("h3", {}, forData(n.heading, model.generation)),
       h("p", {}, fmt(forData(n.body, model.generation), ctx.facts)),
-      h(
-        "a",
-        {
-          href: "?tab=methodology#commission",
-          onClick: (e) => {
-            e.preventDefault();
-            actions.goMethodology("commission");
-          },
-        },
-        n.link,
-      ),
     );
   }
 

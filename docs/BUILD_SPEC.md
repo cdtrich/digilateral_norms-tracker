@@ -230,7 +230,7 @@ Combined criteria apply together (5.2). "Clear all" returns to V1 (or S0 on a fr
 
 ## 13. Decisions to record in `DECISIONS.md` (seeds)
 
-Carried over: four types kept; Norm E job = "Not specified"; topics (7) and jobs (5 + "Not specified") are the tracker's own coding; dots, not squares; colors signal match state only; prohibitive norms C, F, K confirmed against the report text; European Commission not coded per norm; job path = lens on the topic grid, secondary = ring; data is read-only (problems are flagged, not fixed); static site, no Vite; vendored D3 and self-hosted fonts (no third-party requests).
+Carried over: four types kept; Norm E job = "Not specified"; topics (7) and jobs (5 + "Not specified") are the tracker's own coding; dots, not squares; colors signal match state only; prohibitive norms C, F, K confirmed against the report text; European Commission listed as an institution with its own tile (owner, 2026-12-12; the report does not code it per norm); job path = lens on the topic grid, secondary = ring; data is read-only (problems are flagged, not fixed); static site, no Vite; vendored D3 and self-hosted fonts (no third-party requests).
 
 New in this revision:
 - View 2 is a second layout strategy and renderer mode, not a second app. View 1 stays available (`?view=1`) so the client can compare.

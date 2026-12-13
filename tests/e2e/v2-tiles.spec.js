@@ -110,7 +110,7 @@ for (const view of ["1", "2"]) {
     for (const n of NOT_LISTED)
       expect(names.some((x) => x.includes(n))).toBe(false);
     await expect(row).toContainText(
-      "The Council of the EU, the European Parliament, the Court of Justice of the EU and the European Commission are not listed as institutions.",
+      "The Council of the EU, the European Parliament and the Court of Justice of the EU are not listed as institutions.",
     );
     await expect(gridDots(page)).toHaveCount(192);
     await expect(page.locator(".matrix")).toHaveCount(0);
@@ -326,7 +326,7 @@ test("topic tile highlights its block and dims the others; all dots stay", async
   await expect(page.locator(".matrix")).toBeVisible();
 });
 
-test("Commission explanation: no helper line with v2 data, no Commission note in list mode, no Commission methodology section", async ({
+test("Commission explanation: no helper line with v2 data, no Commission note in list mode, note without link or “no tile” clause on single and empty results, no Commission methodology section", async ({
   page,
 }) => {
   for (const view of ["1", "2"]) {
@@ -346,6 +346,20 @@ test("Commission explanation: no helper line with v2 data, no Commission note in
   await expect(page.locator("#panel-title")).toHaveText("4 items match “Commission”");
   await expect(page.locator(".panel .commission-note")).toHaveCount(0);
   await expectNoSeriousAxe(page, "commission search");
+
+  // single-item and empty results still show the note: no “no tile” clause, no link to a removed section
+  for (const q of ["European%20Commission", "commissionzz"]) {
+    await page.goto(`./?by=topic&q=${q}`);
+    await ready(page);
+    const note = page.locator(".panel .commission-note");
+    await expect(note, q).toHaveCount(1);
+    await expect(note).toContainText(copy.commissionNote.heading.v2);
+    await expect(note).toContainText("The European Commission takes part in every stage, from legislation to oversight.");
+    await expect(note).not.toContainText("no institution tile");
+    await expect(note.getByRole("link")).toHaveCount(0);
+    await expect(note.getByRole("button")).toHaveCount(0);
+    await expectNoSeriousAxe(page, `commission note (${q})`);
+  }
 });
 
 test("methodology with v2 data: contents, v2 text, To confirm boxes, downloads, cut-off date", async ({
