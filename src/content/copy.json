@@ -72,9 +72,6 @@
     "includeSecondary": "Include secondary matches",
     "showNonMatching": "Show non-matching dots"
   },
-  "institutions": {
-    "notListed": "The Council of the EU, the European Parliament and the Court of Justice of the EU are not listed as institutions. They take part in every stage, from legislation to oversight, so listing them per norm would say little."
-  },
   "normPopup": {
     "open": "Show the full text of Norm {id}",
     "close": "Close",
@@ -442,7 +439,6 @@
     "institution": {
       "heading": "Choose an institution",
       "explain": "Choose an institution. Links with it as first institution light up; links with it as second institution show as rings.",
-      "note": "The Council of the EU, the European Parliament and the Court of Justice of the EU are not listed as institutions. They take part in every stage, from legislation to oversight, so listing them per norm would say little.",
       "noData": "The current data has no institution columns yet. Institutions appear once the updated data is published."
     }
   }

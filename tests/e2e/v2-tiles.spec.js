@@ -109,9 +109,8 @@ for (const view of ["1", "2"]) {
     const names = await tiles.locator(".tile__name").allTextContents();
     for (const n of NOT_LISTED)
       expect(names.some((x) => x.includes(n))).toBe(false);
-    await expect(row).toContainText(
-      "The Council of the EU, the European Parliament and the Court of Justice of the EU are not listed as institutions.",
-    );
+    await expect(row).not.toContainText("are not listed as institutions"); // owner, 2026-12-13: note removed, the methodology keeps it
+    await expect(row.locator(".tile-row__note")).toHaveCount(0);
     await expect(gridDots(page)).toHaveCount(192);
     await expect(page.locator(".matrix")).toHaveCount(0);
     await expectNoSeriousAxe(page, `institution path v${view}`);

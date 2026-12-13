@@ -23,7 +23,7 @@ export function createTileRow(ctx) {
     const headingId = `tiles-${by}-h`;
     const notes = [];
     if (by === 'job' && p.values.includes(JOB_NOT_SPECIFIED)) notes.push(`${JOB_NOT_SPECIFIED}: ${fmt(copy.jobPicker.notSpecifiedNote, facts)}`);
-    if (by === 'institution') notes.push(model.hasInstitutions ? t.institution.note : t.institution.noData);
+    if (by === 'institution' && !model.hasInstitutions) notes.push(t.institution.noData);
     const list = h('ul', { class: 'tile-row__tiles' }, p.values.map((v) => {
       const b = h('button', {
         type: 'button',
