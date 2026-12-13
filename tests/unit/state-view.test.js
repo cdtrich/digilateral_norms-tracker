@@ -1,21 +1,20 @@
-// state.js (store + URL), view.js (derived screen state), block tree and methodology facts. Expected counts are
+// state.js (store + URL), view.js (derived screen state), topic-grid order and methodology facts. Expected counts are
 // for the frozen v2 fixture (tests/fixtures/v2), not data/.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseQuery, serializeQuery, createStore, clearAll, drillUp, isOpening, DEFAULT_STATE } from '../../src/logic/state.js';
+import { parseQuery, serializeQuery, createStore, clearAll, isOpening, DEFAULT_STATE } from '../../src/logic/state.js';
 import { derive } from '../../src/logic/view.js';
 import { resolveSearch } from '../../src/logic/search.js';
-import { blockTree, methodologyFacts, fillTokens, matrixCells } from '../../src/logic/aggregate.js';
+import { methodologyFacts, fillTokens, matrixCells } from '../../src/logic/aggregate.js';
 import { createMatcher } from '../../src/logic/match.js';
 import { TOPICS, JOBS, TYPES, JOB_NOT_SPECIFIED } from '../../src/config.js';
 import { loadFixtureModel } from './helpers.js';
 
 const m = loadFixtureModel();
-// View 1 tests: the existing behaviour (fixed layout, selection dims). View 2 has its own file.
-const S = (patch) => ({ ...DEFAULT_STATE, view: '1', ...patch });
+const S = (patch) => ({ ...DEFAULT_STATE, ...patch });
 
 test('URL parse/serialise round-trip', () => {
-  const qs = '?view=1&tab=methodology&by=job&q=NIS2&norm=C&orientation=prohibitive&type=Legislation&topic=Critical+infrastructure&job=Diplomat&item=european-commission&all=1';
+  const qs = '?tab=methodology&by=job&q=NIS2&norm=C&orientation=prohibitive&type=Legislation&topic=Critical+infrastructure&job=Diplomat&item=european-commission&all=1';
   const { state, ignored } = parseQuery(qs, m);
   assert.deepEqual(ignored, []);
   assert.equal(state.job, 'Diplomat');
@@ -23,7 +22,7 @@ test('URL parse/serialise round-trip', () => {
   const again = parseQuery(serializeQuery(state), m).state;
   assert.deepEqual(again, state);
   assert.equal(serializeQuery(DEFAULT_STATE), '');
-  assert.equal(serializeQuery(S({ by: 'topic', q: 'ENISA' })), '?view=1&by=topic&q=ENISA');
+  assert.equal(serializeQuery(S({ by: 'topic', q: 'ENISA' })), '?by=topic&q=ENISA');
   assert.equal(serializeQuery({ ...DEFAULT_STATE, by: 'topic', sec: false, non: true }), '?by=topic&sec=0&non=1');
 });
 
@@ -35,26 +34,23 @@ test('URL: unknown keys and values are ignored and reported, never fatal', () =>
   assert.deepEqual(ignored.map((i) => i.key).sort(), ['by', 'foo', 'item', 'job', 'norm', 'table']);
 });
 
-test('state normalisation: drill-down needs its parent; criteria leave the opening', () => {
-  assert.equal(parseQuery('?bnorm=A&btype=Policies', m).state.bnorm, '');
-  const s = parseQuery('?view=1&block=Critical+infrastructure&btype=Policies', m).state;
-  assert.equal(s.btype, '');
-  assert.equal(s.by, 'topic');
+test('state normalisation: criteria leave the opening', () => {
+  assert.equal(parseQuery('?norm=A', m).state.by, 'topic');
+  assert.equal(parseQuery('?bnorm=A&btype=Policies', m).state.by, ''); // old drill-down keys are ignored
   assert.ok(isOpening(DEFAULT_STATE));
   assert.ok(!isOpening(S({ by: 'job' })));
 });
 
-test('store: changing q resets “all”; clearAll keeps the starting point; drillUp', () => {
-  const store = createStore({ view: '1', by: 'job', q: 'NIS2', all: true });
+test('store: changing q resets “all”; clearAll keeps the starting point', () => {
+  const store = createStore({ by: 'job', q: 'NIS2', all: true });
   let calls = 0;
   store.subscribe(() => { calls += 1; });
   store.set({ q: 'ENISA' });
   assert.equal(store.get().all, false);
   store.set({ q: 'ENISA' }); // no change → no notification
   assert.equal(calls, 1);
-  const cleared = clearAll(S({ by: 'job', q: 'x', norm: 'A', item: 'european-commission', block: 'Critical infrastructure' }));
+  const cleared = clearAll(S({ by: 'job', q: 'x', norm: 'A', item: 'european-commission' }));
   assert.deepEqual(cleared, S({ by: 'job' }));
-  assert.deepEqual(drillUp(S({ by: 'topic', block: 'B', bnorm: 'A', btype: 'Policies' })), S({ by: 'topic', block: 'B', bnorm: 'A' }));
 });
 
 test('resolveSearch “all”: exact hit plus other mentions in list mode', () => {
@@ -69,7 +65,7 @@ test('derive: panel modes, chips, announcement', () => {
   assert.equal(nis2.panel.mode, 'item');
   assert.equal(nis2.panel.fromSearch, true);
   assert.equal(nis2.panel.others.length, 1);
-  assert.equal(nis2.announce, '22 links match “NIS2” across 9 norms.');
+  assert.equal(nis2.announce, '22 of 192 links match: search “NIS2”.');
   assert.deepEqual(nis2.chips.map((c) => c.label), ['Search: NIS2']);
 
   const comm = derive(m, S({ by: 'topic', q: 'commission' }));
@@ -85,17 +81,24 @@ test('derive: panel modes, chips, announcement', () => {
   assert.equal(derive(m, S({ by: 'topic' })).panel, null);
 
   const job = derive(m, S({ by: 'job', job: 'Diplomat' }));
-  assert.equal(job.announce, '85 links match the filters across 8 norms, 49 of them through a secondary topic, job or institution.');
-  assert.equal(derive(m, S({ by: 'topic', q: 'zzzz' })).announce, 'No links match “zzzz”.');
+  assert.equal(job.announce, '85 of 192 links match: job Diplomat.');
+  assert.equal(derive(m, S({ by: 'topic', q: 'zzzz' })).announce, 'No links match: search “zzzz”.');
 });
 
-test('blockTree: norm › type › item counts add up to the block', () => {
-  const tree = blockTree(m.links, m.norms, 'Incident response and management');
-  assert.equal(tree.reduce((a, n) => a + n.count, 0), 50);
-  const b = tree.find((n) => n.normId === 'B');
-  assert.equal(b.count, 21);
-  assert.deepEqual(b.types.map((t) => t.type), TYPES.filter((t) => b.types.some((x) => x.type === t)));
-  for (const n of tree) assert.equal(n.types.reduce((a, t) => a + t.items.reduce((x, i) => x + i.links.length, 0), 0), n.count);
+test('topic grid: norm groups in norm order inside each block, dots in type order (config) then item name', () => {
+  const L = derive(m, S({ by: 'topic' })).layout;
+  const block = L.groups.find((g) => g.value === 'Incident response and management');
+  assert.equal(block.n, 50);
+  assert.equal(block.subgroups.find((s) => s.value === 'B').n, 21);
+  const normOrder = m.norms.map((n) => n.norm_id);
+  for (const g of L.groups) {
+    const ids = g.subgroups.map((s) => s.value);
+    assert.deepEqual(ids, [...ids].sort((a, b) => normOrder.indexOf(a) - normOrder.indexOf(b)), g.value);
+    for (const s of g.subgroups) {
+      const t = s.links.map((l) => TYPES.indexOf(l.entity.type));
+      assert.deepEqual(t, [...t].sort((a, b) => a - b), `${g.value} › ${s.value}`);
+    }
+  }
 });
 
 test('matrix hitLevel: full beats partial', () => {
@@ -126,14 +129,3 @@ test('methodology facts are computed from the data', () => {
   assert.equal(fillTokens('{links} and {nope}', f), '192 and [?]');
 });
 
-test('derive: selection without filters dims other dots; with filters statuses are kept', () => {
-  const v = derive(m, S({ by: 'topic', item: 'european-union-agency-for-cybersecurity-enisa' }));
-  assert.equal(v.dimmed, true);
-  const shown = [...v.displayById.values()];
-  assert.equal(shown.filter((s) => s === 'default').length, 18);
-  assert.equal(shown.filter((s) => s === 'none').length, 174);
-  assert.ok([...v.statusById.values()].every((s) => s === 'default')); // real status untouched
-  const f = derive(m, S({ by: 'topic', item: 'european-union-agency-for-cybersecurity-enisa', type: 'Institutions' }));
-  assert.equal(f.dimmed, false);
-  assert.equal(f.displayById, f.statusById);
-});

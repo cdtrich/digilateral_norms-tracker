@@ -147,10 +147,13 @@ test('URL: institution is a criterion; unknown institutions are ignored and logg
   assert.equal(criteriaOf(S({ institution: 'EEAS' })).institution, 'EEAS');
 });
 
-test('institution and item together: an item is no longer the institution path', () => {
-  const v = derive(m2, S({ view: '1', by: 'institution', item: ENISA }));
-  assert.equal(v.dimmed, true); // view 1 selection dims the rest, as on the other paths
-  assert.equal(criteriaOf(S({ view: '1', by: 'institution', item: ENISA })).item, '');
+test('institution path with an item: the item is a criterion (chip, its links match), every dot stays', () => {
+  const v = derive(m2, S({ by: 'institution', item: ENISA }));
+  assert.equal(criteriaOf(S({ by: 'institution', item: ENISA })).item, ENISA);
+  assert.deepEqual(v.chips.map((c) => c.key), ['item']);
+  assert.equal(v.matchingCount, m2.linksByEntity.get(ENISA).length);
+  assert.equal(v.lens, true);
+  assert.equal(v.layout.groups.reduce((a, g) => a + g.n, 0), m2.links.length);
 });
 
 test('matcher: institution secondary is a ring, and honours includeSecondary', () => {
@@ -194,17 +197,15 @@ test('golden (fixture): topic tile counts', () => {
 });
 
 // ── landing view and methodology facts ─────────────────────────────────────────────────────────────
-test('matrix only on the landing view: nothing chosen, nothing drilled into', () => {
+test('matrix only on the landing view: nothing chosen', () => {
   assert.equal(derive(m1, S({ by: 'topic' })).showMatrix, true);
   assert.equal(derive(m1, S({ by: 'job' })).showMatrix, true);
-  assert.equal(derive(m1, S({ view: '1', by: 'topic' })).showMatrix, true);
   assert.equal(derive(m1, S({})).showMatrix, false); // S0 opening
   assert.equal(derive(m2, S({ by: 'institution' })).showMatrix, false);
   assert.equal(derive(m1, S({ by: 'topic', topic: STAB })).showMatrix, false);
   assert.equal(derive(m1, S({ by: 'job', job: 'Diplomat' })).showMatrix, false);
   assert.equal(derive(m1, S({ by: 'topic', item: ENISA })).showMatrix, false);
   assert.equal(derive(m1, S({ by: 'topic', q: 'NIS2' })).showMatrix, false);
-  assert.equal(derive(m1, S({ view: '1', by: 'topic', block: STAB })).showMatrix, false);
 });
 
 test('institution path with nothing chosen: the grid is shown (no waiting state), no matrix', () => {

@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateDataset } from '../../src/data/validate.js';
 import { dataGeneration } from '../../src/data/load.js';
-import { linksPerType, blockCounts, methodologyFacts } from '../../src/logic/aggregate.js';
+import { linksPerType, methodologyFacts } from '../../src/logic/aggregate.js';
+import { fixedLayout } from '../../src/logic/layout-fixed.js';
 import { TOPICS, JOBS, TYPES, JOB_NOT_SPECIFIED } from '../../src/config.js';
 import { loadRealRaw, loadRealModel, loadRealDataVersion } from './helpers.js';
 
@@ -31,7 +32,7 @@ test('every link is counted once: by type, by norm and by primary topic', () => 
   assert.ok(n > 0);
   assert.equal(sum(linksPerType(m.links)), n);
   assert.equal(m.norms.reduce((a, x) => a + (m.linksByNorm.get(x.norm_id)?.length ?? 0), 0), n);
-  assert.equal(sum(blockCounts(m.links)), n);
+  assert.equal(fixedLayout(m.links, m.norms).groups.reduce((a, g) => a + g.n, 0), n);
   assert.equal(new Set(m.links.map((l) => l.link_id)).size, n);
 });
 

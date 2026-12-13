@@ -35,7 +35,7 @@ test.afterEach(async ({ page }) => {
 });
 
 test('live data: every link is a dot, no data banner, dots per norm and topic = the CSV', async ({ page }) => {
-  await page.goto('./?view=1&by=topic');
+  await page.goto('./?by=topic');
   await ready(page);
   await expect(page.locator('#data-banner')).toBeHidden();
   await expect(page.locator('.dot-grid button.dot')).toHaveCount(links.length);
