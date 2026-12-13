@@ -38,9 +38,9 @@ export function createLegendV2(copy) {
     el,
     update(state, view) {
       rows.default.hidden = view.active;
-      rows.none.hidden = !((state.non || view.lens) && view.active);
-      // In the job or institution lens the pale dots are not the checkbox’s doing.
-      noneText.textContent = view.lens && !state.non ? v.noneLens : v.none;
+      rows.none.hidden = !((view.showNonMatching || view.lens) && view.active);
+      // In a lens (topic chosen, job, institution) the pale dots are not the checkbox’s doing; the box is hidden there.
+      noneText.textContent = view.lens ? v.noneLens : v.none;
       rows.partial.hidden = !state.sec;
     },
   };
