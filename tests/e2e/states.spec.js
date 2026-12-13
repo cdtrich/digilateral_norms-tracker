@@ -14,7 +14,18 @@ const emptyField = (k) => (mf.toBeConfirmed ? `${mf[k]}: ${mf.toBeConfirmed}` : 
 
 const ready = (page) => page.waitForSelector('#app[data-state="ready"]');
 
+// These states run with motion on (the default for most readers). axe blends text with the opacity of a card
+// that is still fading in (0 → 1 over 400 ms after a 100 ms delay), so a check that starts mid-fade reports
+// contrast that the settled page does not have (CI, 2026-12-13: 1.4–3.9:1 mid-fade, 11.7:1 settled). Wait
+// until every animation and transition has finished, then check the settled page.
+async function animationsSettled(page) {
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running" && a.playState !== "pending"),
+  );
+}
+
 async function expectNoSeriousAxe(page, label) {
+  await animationsSettled(page);
   const { violations } = await new AxeBuilder({ page }).analyze();
   const bad = violations.filter(
     (v) => v.impact === "serious" || v.impact === "critical",
@@ -196,6 +207,23 @@ test("S4 Commission search: 4 results, no Commission note in list mode", async (
   await expect(page.locator(".panel__title")).toBeVisible();
 });
 
+test("axe checks the settled page, not a card mid-fade (animations slowed tenfold)", async ({ page }) => {
+  await page.goto("./?by=topic");
+  await ready(page);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Animation.enable");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.1 }); // the card fade-in now takes about 4 s
+  await page.locator("button.dot").first().click();
+  await expect(page.locator("article.card.is-selected")).toHaveCount(1);
+  // start the check while the selected card is visibly mid-fade (axe skips it at opacity 0)
+  await page.waitForFunction(() => {
+    const o = Number(getComputedStyle(document.querySelector("article.card.is-selected")).opacity);
+    return o > 0.1 && o < 0.6;
+  });
+  await expectNoSeriousAxe(page, "selected card after its fade-in");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
+});
+
 test("S5 select a dot, Escape closes and returns focus", async ({ page }) => {
   await page.goto("./?by=topic");
   await ready(page);
@@ -313,6 +341,9 @@ test("View as table is a real table with the visible links", async ({ page }) =>
   await page.goto("./?by=topic&table=1&q=ENISA");
   await ready(page);
   await expect(page.locator(".link-table tbody tr")).toHaveCount(18); // the matches only, as in the dot grid
+  await expect(page.locator(".link-table caption")).toHaveText(
+    "Links shown, grouped by topic. The last column shows whether a link matches the current search or filters.",
+  ); // OPEN-QUESTIONS 52
   await expect(
     page.locator('.link-table tbody tr[data-status="full"]'),
   ).toHaveCount(18);
