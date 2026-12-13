@@ -163,11 +163,11 @@ test('V5 one item: ENISA, 18 dots by norm, tooltip on hover', async ({ page }) =
   await expectNoSeriousAxe(page, 'V5');
 });
 
-test('V6 Commission search: list mode with the note, the four items’ links shown', async ({ page }) => {
+test('V6 Commission search: list mode (no Commission note), the four items’ links shown', async ({ page }) => {
   await page.goto('./?by=topic&q=Commission');
   await ready(page);
   await expect(page.locator('#panel-title')).toHaveText('4 items match “Commission”');
-  await expect(page.locator('.panel .commission-note')).toBeVisible();
+  await expect(page.locator('.panel .commission-note')).toHaveCount(0); // owner, 2026-12-12: note removed from the result list
   await expect(page.locator('#count-heading')).toHaveText('5 of 192 links');
   await expect(page.locator('article.card')).toHaveCount(5);
   await expect(page.locator('article.card .card__item')).toHaveCount(5); // item names on cards when no item is chosen
