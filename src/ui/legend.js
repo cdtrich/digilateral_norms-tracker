@@ -1,23 +1,8 @@
 // Legend: dot states (filled vs ring), DO / DON’T tags. Shown as a bar across the top of the main column.
 import { h, normTag } from './dom.js';
 
-export function renderLegend(copy) {
-  const l = copy.legend;
-  const dot = (status) => h('span', { class: 'dot dot--static', 'data-status': status, 'aria-hidden': 'true' });
-  return h('div', { class: 'legend' },
-    h('h2', { class: 'visually-hidden' }, 'Legend'),
-    h('ul', {},
-      h('li', {}, dot('default'), l.default),
-      h('li', {}, dot('full'), l.full),
-      h('li', {}, dot('partial'), l.partial),
-      h('li', {}, dot('none'), l.none),
-      h('li', {}, normTag('positive'), ` ${l.do}`),
-      h('li', {}, normTag('prohibitive'), ` ${l.dont}`)),
-    h('p', { class: 'small' }, l.oneDot));
-}
-
-/** View 2 legend: entries follow what is on screen (BUILD_SPEC 7). */
-export function createLegendV2(copy) {
+/** Entries follow what is on screen (BUILD_SPEC 7). */
+export function createLegend(copy) {
   const l = copy.legend;
   const v = copy.legendV2;
   const dot = (status) => h('span', { class: 'dot dot--static', 'data-status': status, 'aria-hidden': 'true' });

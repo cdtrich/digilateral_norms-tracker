@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMatcher, statusOfLinks } from '../../src/logic/match.js';
 import { searchEntities } from '../../src/logic/search.js';
-import { blockCounts, jobLensCounts, linkSummary, linksPerType, entityPanel } from '../../src/logic/aggregate.js';
+import { jobLensCounts, linkSummary, linksPerType, entityPanel } from '../../src/logic/aggregate.js';
+import { fixedLayout } from '../../src/logic/layout-fixed.js';
 import { loadFixtureModel } from './helpers.js';
 
 const m = loadFixtureModel();
@@ -81,8 +82,8 @@ test('search “cra” selects CRA and does not hit “democracy”', () => {
   for (const id of [...r.matches, ...r.others]) assert.doesNotMatch(m.entityById.get(id).name, /democracy/i);
 });
 
-test('topic blocks (primary)', () => {
-  assert.deepEqual(Object.fromEntries(blockCounts(m.links)), {
+test('topic blocks (primary): dots per block of the topic grid', () => {
+  assert.deepEqual(Object.fromEntries(fixedLayout(m.links, m.norms).groups.map((g) => [g.value, g.n])), {
     'Incident response and management': 50,
     'Critical infrastructure': 32,
     'Stability and security': 37,

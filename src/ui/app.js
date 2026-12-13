@@ -1,21 +1,20 @@
 // App shell: builds the layout, wires the store, URL, keyboard and focus. Components only render state.
 import { BREAKPOINTS, TOPICS, JOBS, TYPES, JOB_NOT_SPECIFIED, PUBLISHER_URL } from '../config.js';
-import { createStore, parseQuery, serializeQuery, clearAll, drillUp } from '../logic/state.js';
-import { derive, shortTopic, countLine } from '../logic/view.js';
+import { createStore, parseQuery, serializeQuery, clearAll } from '../logic/state.js';
+import { derive, countLine } from '../logic/view.js';
 import { methodologyFacts } from '../logic/aggregate.js';
 import { h, setChildren } from './dom.js';
 import { createHeader } from './header.js';
 import { createLeftPanel } from './left-panel.js';
 import { createDotGrid } from './dot-grid.js';
-import { renderBlockFocus } from './block-focus.js';
 import { createTileRow } from './tile-row.js';
 import { renderMatrix } from './matrix.js';
 import { createPanel } from './detail-panel.js';
-import { renderMobileList, renderMobileAdaptive } from './mobile-list.js';
+import { renderMobileAdaptive } from './mobile-list.js';
 import { renderLinkTable } from './link-table.js';
 import { createMethodology } from './methodology.js';
 import { createTooltip } from './tooltip.js';
-import { renderLegend, createLegendV2 } from './legend.js';
+import { createLegend } from './legend.js';
 import { createNormPopover } from './norm-popover.js';
 
 export function mountApp({ root, model, copy }) {
@@ -32,7 +31,7 @@ export function mountApp({ root, model, copy }) {
   let lastTrigger = null;
   // The clicked dot (link_id). UI-only: the URL holds the selected item, not which of its dots was clicked.
   const ui = { selectedLink: null };
-  let pendingFocus = null; // 'panel' | 'trigger' | 'block' | {methodology: id}
+  let pendingFocus = null; // 'panel' | 'trigger' | {methodology: id}
 
   const actions = {
     select(entityId, trigger) {
@@ -48,7 +47,7 @@ export function mountApp({ root, model, copy }) {
       store.set({ item: entityId });
     },
     openNorm(normId, trigger) { normPop.open(normId, trigger); },
-    /** View 2 topic block title: choose that topic, as its tile does (focus stays on the title). */
+    /** Topic block title: choose that topic, as its tile does (focus stays on the title). */
     chooseTopic(topic) { store.set({ topic: store.get().topic === topic ? '' : topic }); },
     closePanel() {
       const s = store.get();
@@ -56,29 +55,17 @@ export function mountApp({ root, model, copy }) {
       if (s.item) store.set({ item: '' });
       else store.set({ q: '' });
     },
-    focusBlock(topic) {
-      pendingFocus = 'block';
-      store.set({ block: topic, bnorm: '', btype: '' });
-    },
-    drill(patch) {
-      pendingFocus = 'block';
-      store.set(patch);
-    },
     goMethodology(sectionId = '') {
       pendingFocus = { methodology: sectionId };
       store.set({ tab: 'methodology' });
       if (store.get().tab === 'methodology' && pendingFocus) applyFocus(); // already on the tab: no re-render
     },
     refresh() { render(); },
-    searchEnter() {
-      const v = derive(model, store.get());
-      if (v.panel?.mode === 'list' && v.panel.ids.length) actions.select(v.panel.ids[0], document.getElementById('search'));
-    },
   };
 
   const ctx = { model, copy, store, actions, facts, ui };
   ui.focusGridHeading = () => countHeading.focus({ preventScroll: true });
-  ui.mobileOpen = new Set(); // view 2 mobile: expanded groups (UI-only)
+  ui.mobileOpen = new Set(); // mobile: expanded groups (UI-only)
   const tooltip = createTooltip();
   const header = createHeader(ctx);
   const left = createLeftPanel(ctx);
@@ -91,15 +78,13 @@ export function mountApp({ root, model, copy }) {
   // Main column
   const hintText = h('span', {});
   const hint = h('p', { class: 'opening-hint' }, h('span', { class: 'dot dot--static', 'data-status': 'default', 'aria-hidden': 'true' }), hintText);
-  // Legend across the top of the main column, visible at first glance (both views).
-  const legend1 = renderLegend(copy);
-  const legend2 = createLegendV2(copy);
-  const legendBar = h('div', { class: 'legend-bar' }, legend1, legend2.el);
-  const crumbs = h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' });
+  // Legend across the top of the main column, visible at first glance.
+  const legend = createLegend(copy);
+  const legendBar = h('div', { class: 'legend-bar' }, legend.el);
   const chipsEl = h('div', { class: 'chips', 'aria-label': 'Active filters', role: 'group' });
   const tableToggle = h('button', { type: 'button', class: 'btn btn--small', 'aria-pressed': 'false', onClick: () => store.set({ table: !store.get().table }) });
-  const topbar = h('div', { class: 'topbar' }, crumbs, h('div', { class: 'topbar__right' }, chipsEl, tableToggle));
-  // View 2 count line (BUILD_SPEC 5.6): “k of N links” (N computed from the data) and what the view shows.
+  const topbar = h('div', { class: 'topbar' }, h('div', { class: 'topbar__right' }, chipsEl, tableToggle));
+  // Count line (BUILD_SPEC 5.6): “k of N links” (N computed from the data) and what the view shows.
   const countHeading = h('h2', { class: 'count-line__heading', id: 'count-heading', tabindex: '-1' });
   const countText = h('p', { class: 'count-line__text' });
   const countEl = h('div', { class: 'count-line' }, countHeading, countText);
@@ -114,24 +99,10 @@ export function mountApp({ root, model, copy }) {
   const footer = h('footer', { class: 'site-footer' }, h('a', { href: PUBLISHER_URL, target: '_blank', rel: 'noopener' }, copy.footer.linkText));
   root.replaceChildren(header.el, explore, methodology.el, footer, live, normPop.el);
 
-  function renderCrumbs(s) {
-    if (!s.block) { setChildren(crumbs, h('p', { class: 'crumbs__caption' }, copy.grid.caption)); return; }
-    const levels = [
-      { label: copy.grid.allTopics, patch: { block: '', bnorm: '', btype: '' } },
-      { label: shortTopic(s.block), patch: { bnorm: '', btype: '' } },
-      s.bnorm ? { label: `Norm ${s.bnorm}`, patch: { btype: '' } } : null,
-      s.btype ? { label: s.btype, patch: {} } : null,
-    ].filter(Boolean);
-    setChildren(crumbs, h('ol', {}, levels.map((l, i) => h('li', {},
-      i === levels.length - 1
-        ? h('span', { 'aria-current': 'location' }, l.label)
-        : h('button', { type: 'button', class: 'linklike', onClick: () => actions.drill(l.patch) }, l.label)))));
-  }
-
   function renderChips(s, v) {
     const items = v.chips.map((c) => h('span', { class: 'chip' }, c.label,
       h('button', { type: 'button', class: 'chip__x', 'aria-label': `Remove ${c.label}`, onClick: () => store.set({ [c.key]: '' }) }, '×')));
-    if (v.chips.length || s.item || s.block) items.push(h('button', { type: 'button', class: 'linklike clear-all', onClick: () => { pendingFocus = null; store.set(clearAll); } }, copy.controls.clearAll));
+    if (v.chips.length || s.item) items.push(h('button', { type: 'button', class: 'linklike clear-all', onClick: () => { pendingFocus = null; store.set(clearAll); } }, copy.controls.clearAll));
     setChildren(chipsEl, items);
   }
 
@@ -142,10 +113,8 @@ export function mountApp({ root, model, copy }) {
     if (ui.selectedLink !== null && model.links.find((l) => l.link_id === ui.selectedLink)?.entity_id !== v.selectedEntity) ui.selectedLink = null;
     const mobile = mobileQuery.matches;
     const exploring = s.tab === 'explore';
-    const v2 = v.adaptive;
 
     document.body.dataset.view = s.tab;
-    document.body.dataset.layout = v2 ? 'adaptive' : 'fixed';
     explore.hidden = !exploring;
     header.update(s);
     methodology.update(s);
@@ -154,18 +123,14 @@ export function mountApp({ root, model, copy }) {
     explore.classList.toggle('has-panel', !panel.el.hidden);
     const waiting = v.opening; // S0: nothing chosen yet
     explore.classList.toggle('is-opening', waiting);
-    legend1.hidden = v2;
-    legend2.el.hidden = !v2;
-    legend2.update(s, v);
+    legend.update(s, v);
 
     hint.hidden = !waiting;
     hintText.textContent = ` ${copy.opening.hint}`;
     topbar.hidden = waiting;
     tileRow.update(s, v);
-    crumbs.hidden = v2;
-    if (!v2) renderCrumbs(s);
-    countEl.hidden = !v2 || waiting;
-    if (v2 && !waiting) {
+    countEl.hidden = waiting;
+    if (!waiting) {
       const line = countLine(v, copy);
       countHeading.textContent = line.heading;
       countText.textContent = line.text;
@@ -174,17 +139,16 @@ export function mountApp({ root, model, copy }) {
     tableToggle.textContent = s.table ? copy.grid.viewAsGrid : copy.grid.viewAsTable;
     tableToggle.setAttribute('aria-pressed', String(s.table));
 
-    // Main view: opening grid (faded, inert) · table · mobile list · block focus · dot grid
+    // Main view: opening grid (faded, inert) · table · mobile list · dot grid
     grid.update(s, v);
     let content;
     if (waiting) content = grid.el;
     else if (s.table) content = renderLinkTable(ctx, s, v);
-    else if (mobile) content = v2 ? renderMobileAdaptive(ctx, s, v) : renderMobileList(ctx, s, v);
-    else if (s.block) content = renderBlockFocus(ctx, s, v);
+    else if (mobile) content = renderMobileAdaptive(ctx, s, v);
     else content = grid.el;
     if (viewHost.firstChild !== content || content !== grid.el) {
       viewHost.replaceChildren(content);
-      if (v2 && mobile) grid.fade(content);
+      if (mobile) grid.fade(content);
     }
     viewHost.classList.toggle('is-faded', waiting);
     viewHost.inert = waiting;
@@ -205,7 +169,6 @@ export function mountApp({ root, model, copy }) {
     pendingFocus = null;
     if (!f) return;
     if (f === 'panel') { if (!panel.el.hidden) panel.focusTitle(); return; }
-    if (f === 'block') { (viewHost.querySelector('.block-focus__title') ?? viewHost.querySelector('.m-row') ?? crumbs.querySelector('button'))?.focus(); return; }
     if (f === 'trigger') {
       if (lastTrigger?.isConnected && !lastTrigger.closest('[hidden]')) { lastTrigger.focus(); return; }
       const id = lastTrigger?.dataset?.entity;
@@ -223,7 +186,7 @@ export function mountApp({ root, model, copy }) {
     if (url !== `${location.search || location.pathname}${location.hash}`) history.replaceState(null, '', url);
   }
 
-  // Escape: close tooltip › clear search (handled in the input) › close panel › go up one level › clear search
+  // Escape: close tooltip › clear search (handled in the input) › close panel › clear search
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
     if (normPop.isOpen()) { normPop.close(); return; }
@@ -235,7 +198,6 @@ export function mountApp({ root, model, copy }) {
     if (s.tab !== 'explore') return;
     const v = derive(model, s);
     if (v.panel && !v.opening) { actions.closePanel(); return; }
-    if (s.block) { pendingFocus = 'block'; store.set(drillUp(s)); return; }
     if (s.q) store.set({ q: '' });
   });
 

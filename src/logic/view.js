@@ -2,8 +2,7 @@
 import { TOPICS, JOBS, INSTITUTIONS, ORIENTATIONS, CARD_THRESHOLD } from '../config.js';
 import { createMatcher, statusOfLinks, STATUS } from './match.js';
 import { resolveSearch } from './search.js';
-import { isOpening, isAdaptive, isLens, itemIsCriterion, criteriaOf, canShowNonMatching, CRITERIA_KEYS } from './state.js';
-import { fixedLayout } from './layout-fixed.js';
+import { isOpening, isLens, criteriaOf, canShowNonMatching, CRITERIA_KEYS } from './state.js';
 import { adaptiveLayout } from './layout-adaptive.js';
 
 const topicShort = new Map(TOPICS.map((t) => [t.value, t.short]));
@@ -47,7 +46,7 @@ export function criterionLabel(key, value, model) {
 
 const quote = (s) => `“${s}”`;
 
-/** Lower-case phrase for one criterion in the view 2 announcement (“item EEAS”, “topic Stability and security”). */
+/** Lower-case phrase for one criterion in the announcement (“item EEAS”, “topic Stability and security”). */
 export function criterionPhrase(key, value, model) {
   switch (key) {
     case 'q': return `search ${quote(value)}`;
@@ -58,8 +57,8 @@ export function criterionPhrase(key, value, model) {
   }
 }
 
-/** Chip order: the item first when it is a criterion (wireframe), then the shared criteria. */
-const chipKeys = (itemFirst) => (itemFirst ? ['item', ...CRITERIA_KEYS] : CRITERIA_KEYS);
+/** Chip order: the item first (wireframe), then the other criteria. */
+const CHIP_KEYS = ['item', ...CRITERIA_KEYS];
 
 /**
  * Institutions offered as tiles and in the dropdown: every institution value in the data, in config order, the
@@ -70,7 +69,6 @@ export function institutionTiles(model) {
 }
 
 export function derive(model, state) {
-  const adaptive = isAdaptive(state);
   const lens = isLens(state);
   const nonMatchingToggle = canShowNonMatching(state);
   const showNonMatching = state.non && nonMatchingToggle; // the box acts only where it is shown
@@ -79,10 +77,8 @@ export function derive(model, state) {
   const matcherOpts = { searchMatches: search.matches, includeSecondary: state.sec };
   const matcher = createMatcher(criteria, matcherOpts);
   const { byId: statusById, totals } = statusOfLinks(model.links, matcher);
-  const layout = adaptive
-    ? adaptiveLayout(model.links, criteria, { ...matcherOpts, norms: model.norms, showNonMatching: showNonMatching || lens, cardThreshold: CARD_THRESHOLD })
-    : fixedLayout(model.links, model.norms);
-  const chips = chipKeys(itemIsCriterion(state)).filter((k) => String(state[k] ?? '').trim() !== '').map((k) => ({
+  const layout = adaptiveLayout(model.links, criteria, { ...matcherOpts, norms: model.norms, showNonMatching: showNonMatching || lens, cardThreshold: CARD_THRESHOLD });
+  const chips = CHIP_KEYS.filter((k) => String(state[k] ?? '').trim() !== '').map((k) => ({
     key: k, value: state[k], label: criterionLabel(k, state[k].trim?.() ?? state[k], model),
   }));
   const active = chips.length > 0;
@@ -105,38 +101,22 @@ export function derive(model, state) {
     return s === STATUS.FULL || s === STATUS.PARTIAL;
   });
   let announce = '';
-  if (active && adaptive) {
+  if (active) {
     const what = chips.map((c) => criterionPhrase(c.key, String(c.value).trim(), model)).join(', ');
     const n = matching.length;
     announce = n === 0
       ? `No links match: ${what}.`
       : `${n} of ${model.links.length} ${n === 1 ? 'link matches' : 'links match'}: ${what}.`;
-  } else if (active) {
-    const others = chips.filter((c) => c.key !== 'q');
-    const what = state.q.trim() ? quote(state.q.trim()) + (others.length ? ' and the filters' : '') : 'the filters';
-    const n = matching.length;
-    const normCount = new Set(matching.map((l) => l.norm_id)).size;
-    announce = n === 0
-      ? `No links match ${what}.`
-      : `${n} ${n === 1 ? 'link matches' : 'links match'} ${what} across ${normCount} ${normCount === 1 ? 'norm' : 'norms'}` +
-        (totals.partial ? `, ${totals.partial} of them through a secondary topic, job or institution.` : '.');
   }
 
-  // View 1, selection without search or filter: the item’s dots stay Electric Blue, every other dot dims
-  // to pale blue. With a search or filter active, dots keep their match state (yellow means “matches” only).
-  // View 2: the item is a criterion, so dots always show their match state.
+  // The item is a criterion, so dots always show their match state (yellow means “matches” only).
   const selectedEntity = panel?.mode === 'item' ? panel.entityId : '';
-  const dimmed = !adaptive && !active && selectedEntity !== '';
-  const displayById = dimmed
-    ? new Map(model.links.map((l) => [l.link_id, l.entity_id === selectedEntity ? STATUS.DEFAULT : STATUS.NONE]))
-    : statusById;
 
   const opening = isOpening(state);
-  // The norm × topic/job matrix belongs to the landing view only: nothing chosen, nothing drilled into.
-  const showMatrix = !opening && !active && !state.block && selectedEntity === '' && state.by !== 'institution';
+  // The norm × topic/job matrix belongs to the landing view only: nothing chosen.
+  const showMatrix = !opening && !active && selectedEntity === '' && state.by !== 'institution';
 
   return {
-    adaptive,
     lens,
     nonMatchingToggle,
     showNonMatching,
@@ -145,8 +125,6 @@ export function derive(model, state) {
     layout,
     includeSecondary: state.sec,
     opening,
-    displayById,
-    dimmed,
     search,
     matcher,
     statusById,
@@ -168,7 +146,7 @@ export function statusText(status) {
 const NUMBER_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 
 /**
- * View 2 count line above the dots (5.6): heading “k of N links” and a sentence saying what is shown,
+ * Count line above the dots (5.6): heading “k of N links” and a sentence saying what is shown,
  * why it is grouped this way and how to read the headers. Every number comes from the layout.
  * @returns {{ heading: string, text: string }}
  */

@@ -2,7 +2,7 @@
 
 export const STATUS = Object.freeze({ DEFAULT: 'default', FULL: 'full', PARTIAL: 'partial', NONE: 'none' });
 
-/** All criteria. `item` (a chosen entity) is a criterion in view 2; view 1 treats it as a selection only. */
+/** All criteria. `item` (a chosen entity) is a criterion like the others. */
 export const CRITERIA = Object.freeze(['q', 'item', 'norm', 'orientation', 'type', 'topic', 'job', 'institution']);
 
 /** Criteria with a primary and a secondary level on each link (`<key>_primary`, `<key>_secondary`). */

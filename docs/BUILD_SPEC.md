@@ -2,11 +2,11 @@
 
 Hand-off document for Claude Code. Read `CLAUDE.md` first (rules), then this file.
 
-**Status.** The foundation (static site, data layer, `check-data`, matching logic, unit tests, deploy workflow) and the first UI (view 1, "fixed") are built. This revision adds **view 2, "adaptive"**: a second renderer mode over the same logic, where dots enter and leave and the layout follows what the user has chosen. Sections marked **[v2]** are new. Everything else is unchanged from revision 1 except where the repo already differs (static stack, `data/` path): where this file and the repo disagree about file locations or commands, the repo wins; record the difference in `DECISIONS.md` and fix this file.
+**Status.** The foundation (static site, data layer, `check-data`, matching logic, unit tests, deploy workflow) and the first UI (view 1, "fixed") are built. This revision adds **view 2, "adaptive"**: a second renderer mode over the same logic, where dots enter and leave and the layout follows what the user has chosen. Sections marked **[v2]** are new. **Update 2026-12-13: view 1 is removed; view 2 is the only view** (see `DECISIONS.md`). Where this file still says “view 2”, read “the tracker”. Everything else is unchanged from revision 1 except where the repo already differs (static stack, `data/` path): where this file and the repo disagree about file locations or commands, the repo wins; record the difference in `DECISIONS.md` and fix this file.
 
 **Wireframes**
-- View 1 (fixed topic blocks, fading): https://claude.ai/artifact/MwbtgrVPfYj34cKESHhaEC
-- View 2 (adaptive, animated): https://claude.ai/artifact/AdtMi4HqqEUPy1n3Ctm8af (6 artboards: all dots, combobox, topic chosen, item + topic chosen, one item chosen, transitions and grouping rule). Dots, counts and texts in the wireframes are real data. Treat them as the layout spec; this document overrides them where it says so.
+- View 1 (fixed topic blocks, fading): removed 2026-12-13; its wireframe is no longer a reference.
+- View 2 (adaptive, animated), the one view: https://claude.ai/artifact/AdtMi4HqqEUPy1n3Ctm8af (6 artboards: all dots, combobox, topic chosen, item + topic chosen, one item chosen, transitions and grouping rule). Dots, counts and texts in the wireframes are real data. Treat them as the layout spec; this document overrides them where it says so.
 
 ## 1. What this is
 
@@ -44,10 +44,10 @@ src/
   data/    load.js validate.js model.js
   logic/   match.js search.js aggregate.js state.js
            view.js                # derive(): screen state from (model, state); count line
-           layout-fixed.js        # view 1 layout (existing behavior)
+           layout-fixed.js        # fixed topic blocks: the lenses and “Show non-matching dots”
            layout-adaptive.js     # [v2] adaptive grouping and card mode
   ui/      app, header, left-panel (opening, search), combobox [v2], job-picker,
-           dot-grid (keyed renderer), dot, cards [v2], motion [v2], block-focus,
+           dot-grid (keyed renderer), dot, cards [v2], motion [v2],
            matrix, detail-panel (item, result list, Commission note), link-table,
            methodology, legend, mobile-list, tooltip, dom
   styles/  tokens.css base.css components.css
@@ -122,7 +122,7 @@ Block count = links by `topic_primary`. Matrix cell = links for (norm, column va
 
 | What is chosen | Dots are grouped by |
 |---|---|
-| Nothing, or only type or norm type | Topic (as view 1, all dots) |
+| Nothing, or only type or norm type | Topic (all matching dots) |
 | A topic or a job | Norm |
 | A topic (or job) and a norm | Type |
 | One item (alone or combined) | Norm; topic and job appear on each card or in the tooltip |
@@ -140,7 +140,7 @@ Each group header shows `n` (the group's visible links) and, when at least one c
 `mode = 'cards'` when the number of visible links is ≤ `CARD_THRESHOLD` (config, default 12, tune by eye). In card mode each link is a card: status dot, label ("Primary topic match" / "Secondary topic match", only when a topic or job criterion is active), the operationalization text in full, and chips: primary topic, secondary topic (if any), primary job, secondary job (if any). Partial cards use a dashed border. Above the threshold the same links are dots; hover or focus shows a tooltip with item name, type, norm, text and topic/job. When the item panel is open it stays the place for per-item totals.
 
 ### 5.8 [v2] "Show non-matching dots"
-Checkbox in the left column, default off in view 2. When on, nothing leaves: the view uses the fixed layout of view 1 (topic blocks, same positions as the unfiltered state) with `none` dots faded. It is the escape hatch for readers who want context. In view 1 this checkbox does not exist (view 1 always shows all dots). Since the lenses (12.1) it is shown only where it can act: view 2, topic path, no topic chosen, with an item, search or filter set; on a lens and with nothing chosen it is hidden and `non=1` has no effect (owner, 2026-12-13; see `DECISIONS.md`).
+Checkbox in the left column, default off. When on, nothing leaves: the view uses the fixed layout (topic blocks, same positions as the unfiltered state, as on a lens) with `none` dots faded. It is the escape hatch for readers who want context. Since the lenses (12.1) it is shown only where it can act: topic path, no topic chosen, with an item, search or filter set; on a lens and with nothing chosen it is hidden and `non=1` has no effect (owner, 2026-12-13; see `DECISIONS.md`).
 
 ### 5.9 [v2] Combobox
 One control replaces the search box: "Find an item". Suggestions come from entities, matched with the 5.3 word-prefix rule (name, short name, aliases), grouped by type (Legislation, Policies, Institutions, Partnerships) with a link count per row, and narrowed by the Type dropdown. The last row is "Show all N matches for '…' as a list". Choosing a suggestion sets `item` and shows a chip ("Item: EEAS", using the short name if there is one). Enter with nothing highlighted applies the text as `q`. With an empty query nothing is listed (type to search) unless the user presses ArrowDown, which opens the full grouped list (91 items, scrollable). ARIA: combobox pattern with a listbox popup and `aria-activedescendant`; group labels are `role="presentation"` headings.
@@ -154,7 +154,7 @@ Colors: Jet `#333333`, Electric Blue `#0033FF`, White, Sunglow `#FFCC33`; second
 | `default` | Electric Blue fill |
 | `full` | Sunglow fill + Jet outline |
 | `partial` | **Ring**: pale-blue fill, Sunglow ring (about a sixth of the diameter), thin Jet outline. Distinguishable from `full` and `none` at 12 px and in greyscale |
-| `none` | pale blue, no outline (only drawn in view 1 or when "Show non-matching dots" is on) |
+| `none` | pale blue, no outline (only drawn on a lens or when "Show non-matching dots" is on) |
 | hover/focus | 2 px Jet outline plus tooltip |
 
 - Yellow means "matches current search or filter" and nothing else.
@@ -167,20 +167,20 @@ Colors: Jet `#333333`, Electric Blue `#0033FF`, White, Sunglow `#FFCC33`; second
 
 Desktop: header; left column (about 300 px); main area; right panel (about 340 px) when an item is selected.
 - **Header**: "Cyber norms tracker: European Union" (title in `copy.json`), tabs Explore / Methodology, links "Read the report" and "Download data".
-- **Left column**: intro text, "Explore by" toggle (Topic | Job), **[v2] combobox (5.9)**, dropdown filters (Norm, Norm type, Topic, Job category, Type), **[v2] checkboxes "Include secondary matches" (default on) and "Show non-matching dots" (default off, view 2 only)**, legend (entries depend on what is active: filled yellow = matches, ring = secondary match, blue = no filter, pale = non-match when shown, DO/DON'T tags), "One dot = one link between a norm and an item."
-- **Opening** (S0), **JobPicker**, **Matrix**, **DetailPanel**, **ResultList**, **CommissionNote**, **Methodology tab**: as in revision 1 and the view 1 wireframes. The matrix stays as the overview in both views; **[v2]** in view 2 cells outside the current selection grey out (greyed text must still pass contrast) and cells containing matches are yellow.
+- **Left column**: intro text, "Explore by" toggle (Topic | Job), **[v2] combobox (5.9)**, dropdown filters (Norm, Norm type, Topic, Job category, Type), **[v2] checkboxes "Include secondary matches" (default on) and "Show non-matching dots" (default off, only where it can act, 5.8)**, legend (entries depend on what is active: filled yellow = matches, ring = secondary match, blue = no filter, pale = non-match when shown, DO/DON'T tags), "One dot = one link between a norm and an item."
+- **Opening** (S0), **JobPicker**, **Matrix**, **DetailPanel**, **ResultList**, **CommissionNote**, **Methodology tab**: as in revision 1. The matrix stays as the overview on the landing view; **[v2]** cells outside the current selection grey out (greyed text must still pass contrast) and cells containing matches are yellow.
 - **Top bar [v2]**: active-filter chips (yellow, with remove buttons, e.g. "Item: EEAS", "Topic: Stability and security"), "Clear all", then the count line (5.6).
-- **DotGrid (both views)**: one keyed renderer (key = `link_id`) with two layout strategies: `layout-fixed` (view 1) and `layout-adaptive` (view 2). Do not build two apps.
+- **DotGrid**: one keyed renderer (key = `link_id`) with two layout strategies: `layout-adaptive` (what is chosen decides the grouping) and `layout-fixed` (every link in topic blocks, for the lenses and “Show non-matching dots”).
 - **Cards [v2]**: 5.7. Cards sit under their group header in a wrapping grid (two columns at desktop width).
-- **BlockFocus**: stays in view 1. In view 2 it is not needed: card mode replaces drill-down.
+- **BlockFocus**: removed with view 1 (2026-12-13). Card mode replaces the drill-down: a norm plus a type (without a topic) lists the items as cards when there are 12 links or fewer; a dot or card opens the item in the right panel.
 
 ## 8. Views and states
 
-Selected by `?view=1` (fixed) or `?view=2` (adaptive, the default since 2026-11-12). Both share the data layer, logic, panel, matrix, filters and methodology. Both are published on the same site so the client can compare.
+One view since 2026-12-13 (formerly “view 2”; view 1 and the `?view` parameter are gone, and an old `?view=1` or `?view=2` link opens the tracker with the parameter ignored).
 
-**View 1 states** (as revision 1): S0 opening, S1 topic exploration, S2 job lens, S3 search, S4 Commission search, S5 selected item, S6 block focus, S7 mobile.
+**States from revision 1**, still tested (`tests/e2e/states.spec.js`): S0 opening, S1 topic exploration, S2 job lens, S3 search, S4 Commission search, S5 selected item, S7 mobile filters. S6 block focus and the S7 drill-down list went with view 1.
 
-**View 2 states [v2]** (wireframe boards 1 to 6):
+**States [v2]** (wireframe boards 1 to 6; `tests/e2e/adaptive.spec.js`):
 
 | # | State | What the user sees |
 |---|---|---|
@@ -190,16 +190,16 @@ Selected by `?view=1` (fixed) or `?view=2` (adaptive, the default since 2026-11-
 | V4 | Item + topic chosen | EEAS in Stability: 8 links as cards grouped by norm, headers "3 of 28" etc.; item panel open |
 | V5 | One item chosen | ENISA: 18 dots grouped by norm, tooltip on hover, item panel open |
 | V6 | Commission search | list mode with the Commission note; the four items' dots highlighted |
-| V7 | "Show non-matching dots" on | v1 fixed layout with faded non-matches |
-| V8 | Mobile | the drill-down list (as view 1) using the adaptive grouping, cards for small sets, no choreography beyond a 150 ms fade |
+| V7 | "Show non-matching dots" on | fixed topic blocks with faded non-matches |
+| V8 | Mobile | a list of the adaptive groups (rows open in place), cards for small sets, no choreography beyond a 150 ms fade |
 
 Combined criteria apply together (5.2). "Clear all" returns to V1 (or S0 on a fresh load).
 
 ## 9. Interactions and URL
 
-- Hover or focus on a dot: tooltip (item name, type, norm label, text, topic, job). Click a dot or card: select its item. Click a group header in view 1: block focus.
-- Search is debounced (150 ms); Escape closes the combobox, then clears the text, then closes the panel.
-- All criteria and the selection live in one store and in the URL query string (shareable, iframe-safe, `history.replaceState`): `?view=2&by=job&job=Diplomat&q=NIS2&item=<entity_id>&norm=C&type=Legislation&topic=...&sec=0&non=1`. `sec=0` means secondary matches excluded, `non=1` means non-matching dots shown. View 2 is the default and is left out of the URL; the Methodology tab is `tab=methodology` (see `DECISIONS.md`). Unknown values are ignored and logged; invalid values never crash the page.
+- Hover or focus on a dot: tooltip (item name, type, norm label, text, topic, job). Click a dot or card: select its item. Click a topic block title: choose that topic (as its tile does).
+- Escape closes the combobox, then clears the text, then closes the panel.
+- All criteria and the selection live in one store and in the URL query string (shareable, iframe-safe, `history.replaceState`): `?by=job&job=Diplomat&q=NIS2&item=<entity_id>&norm=C&type=Legislation&topic=...&sec=0&non=1`. `sec=0` means secondary matches excluded, `non=1` means non-matching dots shown. The Methodology tab is `tab=methodology` (see `DECISIONS.md`). Unknown values are ignored and logged (console only, nothing on the page); invalid values never crash the page. The retired `view`, `block`, `bnorm` and `btype` keys are unknown parameters.
 - No cookies, no storage, no analytics.
 
 ## 10. Accessibility
@@ -233,11 +233,11 @@ Combined criteria apply together (5.2). "Clear all" returns to V1 (or S0 on a fr
 Carried over: four types kept; Norm E job = "Not specified"; topics (7) and jobs (5 + "Not specified") are the tracker's own coding; dots, not squares; colors signal match state only; prohibitive norms C, F, K confirmed against the report text; European Commission listed as an institution with its own tile (owner, 2026-12-12; the report does not code it per norm); job path = lens on the topic grid, secondary = ring; data is read-only (problems are flagged, not fixed); static site, no Vite; vendored D3 and self-hosted fonts (no third-party requests).
 
 New in this revision:
-- View 2 is a second layout strategy and renderer mode, not a second app. View 1 stays available (`?view=1`) so the client can compare.
+- View 2 is a second layout strategy and renderer mode, not a second app. (View 1 was kept for comparison until 2026-12-13, then removed.)
 - The grouping dimension adapts to what is pinned (5.5); few links become cards (5.7); the matrix stays as the overview.
 - "Item" is chosen with a combobox grouped by type; text search remains as `q`.
 - Secondary matches are shown as rings and can be switched off ("Include secondary matches", default on).
-- "Show non-matching dots" falls back to view 1's fixed layout with faded non-matches.
+- "Show non-matching dots" falls back to the fixed layout with faded non-matches.
 - Motion: key by `link_id`, about half a second, FLIP without new dependencies, reduced motion = instant.
 - Ghost totals ("n of N") use N = group size with item and text criteria ignored.
 

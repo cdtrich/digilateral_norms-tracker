@@ -1,4 +1,5 @@
-// View 1 (?view=1) states S0–S7 (BUILD_SPEC 8): behaviour, golden values in the UI, and axe (zero serious/critical).
+// States S0–S7 (BUILD_SPEC 8): behaviour, golden values in the UI, and axe (zero serious/critical). The view 2
+// states V1–V8 are in adaptive.spec.js; since view 1 was removed (2026-12-13) both describe the one view.
 // Runs on the frozen v2 fixture (tests/fixtures/v2), not data/; tests of the v1 code path switch to the v1 fixture.
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -13,7 +14,18 @@ const emptyField = (k) => (mf.toBeConfirmed ? `${mf[k]}: ${mf.toBeConfirmed}` : 
 
 const ready = (page) => page.waitForSelector('#app[data-state="ready"]');
 
+// These states run with motion on (the default for most readers). axe blends text with the opacity of a card
+// that is still fading in (0 → 1 over 400 ms after a 100 ms delay), so a check that starts mid-fade reports
+// contrast that the settled page does not have (CI, 2026-12-13: 1.4–3.9:1 mid-fade, 11.7:1 settled). Wait
+// until every animation and transition has finished, then check the settled page.
+async function animationsSettled(page) {
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running" && a.playState !== "pending"),
+  );
+}
+
 async function expectNoSeriousAxe(page, label) {
+  await animationsSettled(page);
   const { violations } = await new AxeBuilder({ page }).analyze();
   const bad = violations.filter(
     (v) => v.impact === "serious" || v.impact === "critical",
@@ -47,7 +59,7 @@ test.afterEach(async ({ page }) => {
 });
 
 test("S0 opening → S1 topic exploration", async ({ page }) => {
-  await page.goto("./?view=1");
+  await page.goto("./");
   await ready(page);
   await expect(
     page.getByRole("button", {
@@ -60,7 +72,7 @@ test("S0 opening → S1 topic exploration", async ({ page }) => {
   await expectNoSeriousAxe(page, "S0");
 
   await page.getByRole("button", { name: /Start from topics/ }).click();
-  await expect(page).toHaveURL(/\?view=1&by=topic$/);
+  await expect(page).toHaveURL(/\?by=topic$/);
   await expect(
     page.getByRole("heading", { name: "Norms by topic" }),
   ).toBeVisible();
@@ -70,21 +82,18 @@ test("S0 opening → S1 topic exploration", async ({ page }) => {
   await expectNoSeriousAxe(page, "S1");
 });
 
-test("S1 block counts are computed from the data (in the title label; no visible count)", async ({
+test("S1 dots per topic block match the data (no visible count)", async ({
   page,
 }) => {
-  await page.goto("./?view=1&by=topic");
+  await page.goto("./?by=topic");
   await ready(page);
   await expect(page.locator(".block .block__count")).toHaveCount(0);
   const counts = await page.locator(".block").evaluateAll((blocks) =>
     Object.fromEntries(
-      blocks.map((b) => {
-        const btn = b.querySelector(".block__title-btn");
-        return [
-          btn.textContent,
-          Number(btn.getAttribute("aria-label").match(/, (\d+) links/)[1]),
-        ];
-      }),
+      blocks.map((b) => [
+        b.querySelector(".block__title-btn").textContent,
+        b.querySelectorAll("button.dot").length,
+      ]),
     ),
   );
   expect(counts).toEqual({
@@ -103,7 +112,7 @@ test("S1 block counts are computed from the data (in the title label; no visible
 });
 
 test("S2 job lens: chips, full vs ring, matrix by job", async ({ page }) => {
-  await page.goto("./?view=1");
+  await page.goto("./");
   await ready(page);
   await page.getByRole("button", { name: /Start from job categories/ }).click();
   await expect(
@@ -120,16 +129,18 @@ test("S2 job lens: chips, full vs ring, matrix by job", async ({ page }) => {
     49,
   );
   await expect(page.locator("#f-job")).toHaveValue("Diplomat");
-  await expect(page.locator("[aria-live]")).toContainText("85 links match");
+  await expect(page.locator("[aria-live]")).toHaveText("85 of 192 links match: job Diplomat.");
   await expectNoSeriousAxe(page, "S2");
 });
 
 test("S3 search NIS2: single item, 22 links across 9 norms, other mention", async ({
   page,
 }) => {
-  await page.goto("./?view=1&by=topic");
+  await page.goto("./?by=topic");
   await ready(page);
-  await page.getByLabel("Search items or institutions").fill("NIS2");
+  const find = page.getByRole("combobox", { name: "Find an item" });
+  await find.fill("NIS2");
+  await find.press("Enter"); // Enter with nothing highlighted applies the text as a search
   await expect(page.locator("#panel-title")).toHaveText(
     "NIS2 Directive (Directive 2022/2555)",
   );
@@ -149,7 +160,7 @@ test("S3 search NIS2: single item, 22 links across 9 norms, other mention", asyn
     "K",
   ]);
   await expect(page.locator("[aria-live]")).toHaveText(
-    "22 links match “NIS2” across 9 norms.",
+    "22 of 192 links match: search “NIS2”.",
   );
   await expect(page.locator(".chip")).toContainText("Search: NIS2");
   await expect(page).toHaveURL(/q=NIS2/);
@@ -163,20 +174,23 @@ test("S3 search NIS2: single item, 22 links across 9 norms, other mention", asyn
 });
 
 test("S3 search ENISA and the empty state", async ({ page }) => {
-  await page.goto("./?view=1&by=topic&q=ENISA");
+  await page.goto("./?by=topic&q=ENISA");
   await ready(page);
   await expect(page.locator(".panel__summary")).toHaveText(
     "18 links across 7 of the 11 norms",
   );
-  await page.getByLabel("Search items or institutions").fill("zzzz");
+  const find = page.getByRole("combobox", { name: "Find an item" });
+  await find.fill("zzzz");
+  await find.press("Enter");
   await expect(page.locator("#panel-title")).toHaveText(
     "No item matches “zzzz”. Try a short name such as NIS2 or ENISA.",
   );
-  await expect(page.locator('button.dot[data-status="none"]')).toHaveCount(192);
+  await expect(page.locator("button.dot")).toHaveCount(0); // nothing matches: no dots, a sentence instead
+  await expect(page.locator(".grid-empty")).toBeVisible();
 });
 
 test("S4 Commission search: 4 results, no Commission note in list mode", async ({ page }) => {
-  await page.goto("./?view=1&by=topic&q=Commission");
+  await page.goto("./?by=topic&q=Commission");
   await ready(page);
   await expect(page.locator("#panel-title")).toHaveText(
     "4 items match “Commission”",
@@ -187,13 +201,31 @@ test("S4 Commission search: 4 results, no Commission note in list mode", async (
     page.locator(".result-row", { hasText: "European Commission" }),
   ).toContainText("1 link · Norm I");
   await expectNoSeriousAxe(page, "S4");
-  // Enter selects the first result
-  await page.getByLabel("Search items or institutions").press("Enter");
+  // a result row selects its item
+  await page.locator(".result-row").first().click();
+  await expect(page).toHaveURL(/item=/);
   await expect(page.locator(".panel__title")).toBeVisible();
 });
 
+test("axe checks the settled page, not a card mid-fade (animations slowed tenfold)", async ({ page }) => {
+  await page.goto("./?by=topic");
+  await ready(page);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Animation.enable");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.1 }); // the card fade-in now takes about 4 s
+  await page.locator("button.dot").first().click();
+  await expect(page.locator("article.card.is-selected")).toHaveCount(1);
+  // start the check while the selected card is visibly mid-fade (axe skips it at opacity 0)
+  await page.waitForFunction(() => {
+    const o = Number(getComputedStyle(document.querySelector("article.card.is-selected")).opacity);
+    return o > 0.1 && o < 0.6;
+  });
+  await expectNoSeriousAxe(page, "selected card after its fade-in");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
+});
+
 test("S5 select a dot, Escape closes and returns focus", async ({ page }) => {
-  await page.goto("./?view=1&by=topic");
+  await page.goto("./?by=topic");
   await ready(page);
   const dot = page.locator("button.dot").first();
   await dot.click();
@@ -206,86 +238,49 @@ test("S5 select a dot, Escape closes and returns focus", async ({ page }) => {
   await expect(dot).toBeFocused();
 });
 
-test("selecting with no filter dims every other dot; with a filter the item gets a ring", async ({
+test("clicked dot gets the black ring; the tooltip and label carry the match state, never colour alone", async ({
   page,
 }) => {
-  await page.goto(
-    "./?view=1&by=topic&item=european-union-agency-for-cybersecurity-enisa",
-  );
-  await ready(page);
-  await expect(page.locator('button.dot[data-status="default"]')).toHaveCount(
-    18,
-  );
-  await expect(page.locator('button.dot[data-status="none"]')).toHaveCount(174);
-  await expect(page.locator("button.dot.is-selected")).toHaveCount(0);
-  // labels keep the real status: no “no match” without a filter
-  await expect(
-    page.locator('button.dot[data-status="none"]').first(),
-  ).not.toHaveAttribute("aria-label", /No match/);
-  await page.locator("#f-type").selectOption("Institutions");
-  await expect(
-    page.locator('button.dot.is-linked[data-status="full"]'),
-  ).toHaveCount(18);
-  await expect(page.locator("button.dot.is-selected")).toHaveCount(0); // selected from the URL: no clicked dot
-});
-
-test("clicked dot gets the black ring; tooltip last line says selected / linked / not linked", async ({
-  page,
-}) => {
-  await page.goto("./?view=1&by=topic");
+  await page.goto("./?by=topic");
   await ready(page);
   const tip = page.locator(".tooltip");
-  const enisa = page.locator(
-    'button.dot[data-entity="european-union-agency-for-cybersecurity-enisa"]',
-  );
-  const other = page
-    .locator(
-      'button.dot:not([data-entity="european-union-agency-for-cybersecurity-enisa"])',
-    )
-    .first();
+  const ENISA = "european-union-agency-for-cybersecurity-enisa";
 
   // nothing filtered or selected: no state line, and never “null”
-  await other.hover();
+  await page.locator("button.dot").first().hover();
   await expect(tip).toBeVisible();
   await expect(tip.locator(".tooltip__status")).toHaveCount(0);
   await expect(tip).not.toContainText("null");
 
-  await enisa.nth(3).click();
+  // clicking an ENISA dot chooses ENISA: its 18 links stay as dots (more than the card threshold)
+  const first = page.locator(`button.dot[data-entity="${ENISA}"]`).nth(3);
+  const linkId = await first.getAttribute("data-link");
+  await first.click();
+  await expect(page).toHaveURL(new RegExp(`item=${ENISA}`));
+  const dot = (id) => page.locator(`.dot-grid button.dot[data-link="${id}"]`);
+  await expect(page.locator(".dot-grid button.dot")).toHaveCount(18);
   await expect(page.locator("button.dot.is-selected")).toHaveCount(1);
-  await expect(enisa.nth(3)).toHaveClass(/is-selected/);
-  await expect(page.locator("button.dot.is-linked")).toHaveCount(0);
-  await enisa.nth(3).hover();
-  await expect(tip.locator(".tooltip__status")).toHaveText("Selected");
-  await enisa.nth(0).hover();
-  await expect(tip.locator(".tooltip__status")).toHaveText(
-    "Linked (same item)",
-  );
+  await expect(dot(linkId)).toHaveClass(/is-selected/);
+  await expect(page.locator("button.dot.is-linked")).toHaveCount(0); // the view 1 thin ring is gone
+  await dot(linkId).hover();
+  await expect(tip.locator(".tooltip__status")).toHaveText("Matches · selected");
+  await expect(dot(linkId)).toHaveAttribute("aria-label", /Matches · selected\.$/);
+  const other = page.locator(`.dot-grid button.dot:not([data-link="${linkId}"])`).first();
   await other.hover();
-  await expect(tip.locator(".tooltip__status")).toHaveText("Not linked");
-  await expect(other).toHaveAttribute("aria-label", /Not linked.$/);
+  await expect(tip.locator(".tooltip__status")).toHaveText("Matches");
+  await expect(other).toHaveAttribute("aria-label", /Matches\.$/);
+  await expect(page.locator("[aria-live]")).toHaveText("18 of 192 links match: item ENISA.");
 
   // clicking another dot of the same item moves the ring (and keeps focus on that dot)
-  await enisa.nth(0).click();
-  await expect(enisa.nth(0)).toHaveClass(/is-selected/);
-  await expect(enisa.nth(0)).toBeFocused();
+  const otherId = await other.getAttribute("data-link");
+  await other.click();
+  await expect(dot(otherId)).toHaveClass(/is-selected/);
+  await expect(dot(otherId)).toBeFocused();
   await expect(page.locator("button.dot.is-selected")).toHaveCount(1);
-  await enisa.nth(0).hover();
-  await expect(tip.locator(".tooltip__status")).toHaveText("Selected");
-  await enisa.nth(3).click();
-  await expect(enisa.nth(3)).toHaveClass(/is-selected/);
-
-  // with a filter: match status, “· selected” on the clicked dot, thin ring on the item’s other dots
-  await page.locator("#f-type").selectOption("Institutions");
-  await expect(enisa.nth(3)).toHaveClass(/is-selected/);
-  await expect(page.locator("button.dot.is-linked")).toHaveCount(17);
-  await enisa.nth(3).hover();
-  await expect(tip.locator(".tooltip__status")).toHaveText(
-    "Matches · selected",
-  );
 });
 
 test("arrow keys move within a norm group", async ({ page }) => {
-  await page.goto("./?view=1&by=topic");
+  await page.goto("./?by=topic");
   await ready(page);
   const group = page.locator(".norm-group").first();
   const dots = group.locator("button.dot");
@@ -295,43 +290,10 @@ test("arrow keys move within a norm group", async ({ page }) => {
   await expect(dots.nth(1)).toHaveAttribute("tabindex", "0");
 });
 
-test("S6 block focus with breadcrumb; Escape goes up", async ({ page }) => {
-  await page.goto("./?view=1&by=topic");
-  await ready(page);
-  await page
-    .getByRole("button", {
-      name: /^Incident response and management, 50 links/,
-    })
-    .click();
-  await expect(page.locator(".block-focus__title")).toContainText(
-    "Incident response and management",
-  );
-  await page.getByRole("button", { name: /^Norm B, do/ }).click();
-  await page.getByRole("button", { name: /^Legislation, 9 links/ }).click();
-  await expect(page.locator(".crumbs li")).toHaveText([
-    "All topics",
-    "Incident response",
-    "Norm B",
-    "Legislation",
-  ]);
-  await expectNoSeriousAxe(page, "S6");
-  await page.locator(".item-row", { hasText: "NIS2 Directive" }).click();
-  await expect(page.locator("#panel-title")).toHaveText(
-    "NIS2 Directive (Directive 2022/2555)",
-  );
-  await page.keyboard.press("Escape"); // closes panel
-  await page.keyboard.press("Escape"); // up: Norm B
-  await expect(page.locator(".crumbs li")).toHaveText([
-    "All topics",
-    "Incident response",
-    "Norm B",
-  ]);
-});
-
 test("matrix on the landing view only: a cell sets norm and topic and the matrix steps aside", async ({
   page,
 }) => {
-  await page.goto("./?view=1&by=topic");
+  await page.goto("./?by=topic");
   await ready(page);
   const cell = page.getByRole("button", {
     name: /^Norm A \(do\), Stability and security: 24 links/,
@@ -342,42 +304,12 @@ test("matrix on the landing view only: a cell sets norm and topic and the matrix
   await expect(page.locator(".matrix")).toHaveCount(0);
   await page.getByRole("button", { name: "Clear all" }).click();
   await expect(page.locator(".matrix")).toBeVisible();
-  // drilling into a block hides it too
-  await page
-    .getByRole("button", {
-      name: /^Incident response and management, 50 links/,
-    })
-    .click();
-  await expect(page.locator(".matrix")).toHaveCount(0);
-});
-
-test("explore by institution (view 1) with the v1 data: note instead of tiles, grid shown, filters stay", async ({
-  page,
-}) => {
-  await useFixture(page, "v1");
-  await page.goto("./?view=1");
-  await ready(page);
-  await page
-    .getByRole("button", { name: /How is it relevant to my institution/ })
-    .click();
-  await expect(page).toHaveURL(/\?view=1&by=institution$/);
-  await expect(page.locator(".tile-row--institution")).toContainText(
-    "The current data has no institution columns yet.",
-  );
-  await expect(page.locator(".view-host")).not.toHaveAttribute(
-    "aria-hidden",
-    "",
-  );
-  await expect(page.locator(".matrix")).toHaveCount(0);
-  await expect(page.locator("#f-norm")).toBeVisible();
-  await expect(page.locator("button.dot")).toHaveCount(196);
-  await expectNoSeriousAxe(page, "institution, v1 data");
 });
 
 test("legend across the top, footer link, norm pop-up with the full title", async ({
   page,
 }) => {
-  await page.goto("./?view=1&by=topic");
+  await page.goto("./?by=topic");
   await ready(page);
   const legend = page.locator(".main > .legend-bar .legend:visible");
   await expect(legend).toContainText("Norm asks states to refrain");
@@ -405,10 +337,13 @@ test("legend across the top, footer link, norm pop-up with the full title", asyn
   await expect(page).toHaveURL(/norm=/);
 });
 
-test("View as table is a real table with every link", async ({ page }) => {
-  await page.goto("./?view=1&by=topic&table=1&q=ENISA");
+test("View as table is a real table with the visible links", async ({ page }) => {
+  await page.goto("./?by=topic&table=1&q=ENISA");
   await ready(page);
-  await expect(page.locator(".link-table tbody tr")).toHaveCount(192);
+  await expect(page.locator(".link-table tbody tr")).toHaveCount(18); // the matches only, as in the dot grid
+  await expect(page.locator(".link-table caption")).toHaveText(
+    "Links shown, grouped by topic. The last column shows whether a link matches the current search or filters.",
+  ); // OPEN-QUESTIONS 52
   await expect(
     page.locator('.link-table tbody tr[data-status="full"]'),
   ).toHaveCount(18);
@@ -422,23 +357,25 @@ test("URL: unknown values are ignored and logged, state round-trips", async ({
   page.on("console", (m) => {
     if (m.type() === "warning") warnings.push(m.text());
   });
-  await page.goto("./?view=1&by=job&job=Astronaut&q=ENISA&bogus=1");
+  await page.goto("./?view=1&by=job&job=Astronaut&q=ENISA&bogus=1"); // view= is retired: ignored like bogus
   await ready(page);
   await expect(page.locator(".panel__summary")).toHaveText(
     "18 links across 7 of the 11 norms",
   );
   expect(warnings.join("\n")).toMatch(/job="Astronaut"/);
   expect(warnings.join("\n")).toMatch(/bogus/);
-  await expect(page).toHaveURL(/\?view=1&by=job&q=ENISA$/);
+  expect(warnings.join("\n")).toMatch(/view="1"/);
+  await expect(page.locator("#data-banner")).toBeHidden();
+  await expect(page).toHaveURL(/\?by=job&q=ENISA$/);
 });
 
 test("Clear all resets criteria and keeps the starting point", async ({
   page,
 }) => {
-  await page.goto("./?view=1&by=job&job=Diplomat&q=CRA&type=Legislation");
+  await page.goto("./?by=job&job=Diplomat&q=CRA&type=Legislation");
   await ready(page);
   await page.getByRole("button", { name: "Clear all" }).click();
-  await expect(page).toHaveURL(/\?view=1&by=job$/);
+  await expect(page).toHaveURL(/\?by=job$/);
   await expect(page.locator('button.dot[data-status="default"]')).toHaveCount(
     192,
   );
@@ -450,7 +387,7 @@ test("Methodology with v1 data: placeholders, computed counts, downloads", async
   request,
 }) => {
   await useFixture(page, "v1");
-  await page.goto("./?view=1&by=topic");
+  await page.goto("./?by=topic");
   await ready(page);
   await page.getByRole("link", { name: "Download data" }).click();
   await expect(page).toHaveURL(/tab=methodology.*#download$/);
@@ -490,36 +427,14 @@ test("Methodology with v1 data: placeholders, computed counts, downloads", async
   await expectNoSeriousAxe(page, "methodology");
 });
 
-test.describe("S7 mobile", () => {
+test.describe("S7 mobile (the list itself: V8 in adaptive.spec)", () => {
   test.use({ viewport: { width: 390, height: 844 } });
-  test("drill-down list with match labels, item sheet, no horizontal scroll", async ({
+  test("filters sit behind a toggle; “Find an item” stays visible", async ({
     page,
   }) => {
-    await page.goto("./?view=1&by=topic&job=Diplomat");
+    await page.goto("./?by=topic");
     await ready(page);
-    await expect(page.locator(".dot-grid")).toHaveCount(0);
-    const card = page.locator(".m-row", { hasText: "Stability and security" });
-    await expect(card).toContainText("29 matches"); // primary job Diplomat
-    await expect(card).toContainText("7 secondary matches");
-    await expectNoSeriousAxe(page, "S7 topics");
-    await card.click();
-    await page
-      .locator(".m-row", { hasText: "Interstate cooperation on security" })
-      .click();
-    await page.locator(".m-row").first().click();
-    await page.locator(".m-row").first().click();
-    await expect(page.locator("#panel")).toBeVisible();
-    await expect(page.locator("#panel-title")).toBeFocused();
-    await expectNoSeriousAxe(page, "S7 item");
-    const sw = await page.evaluate(() => document.documentElement.scrollWidth);
-    expect(sw).toBeLessThanOrEqual(390);
-  });
-  test("filters sit behind a toggle; search stays visible", async ({
-    page,
-  }) => {
-    await page.goto("./?view=1&by=topic");
-    await ready(page);
-    await expect(page.getByLabel("Search items or institutions")).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Find an item" })).toBeVisible();
     await expect(page.locator("#f-norm")).toBeHidden();
     await page.getByRole("button", { name: "Filter" }).click();
     await expect(page.locator("#f-norm")).toBeVisible();
@@ -540,7 +455,7 @@ test("data problems show a banner and the app still renders", async ({
       body,
     }),
   );
-  await page.goto("./?view=1&by=topic");
+  await page.goto("./?by=topic");
   await ready(page);
   await expect(page.locator("#data-banner")).toBeVisible();
   await expect(page.locator("#data-banner")).toContainText("Quantum security");

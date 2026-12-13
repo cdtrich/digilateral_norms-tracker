@@ -39,10 +39,9 @@ test.afterEach(async ({ page }) => {
   expect(page.errors, 'no page errors').toEqual([]);
 });
 
-test('view 2 is the default; V1 all dots in topic blocks, count line, no chips', async ({ page }) => {
+test('V1 all dots in topic blocks, count line, no chips', async ({ page }) => {
   await page.goto('./');
   await ready(page);
-  await expect(page.locator('body')).toHaveAttribute('data-layout', 'adaptive');
   await page.getByRole('button', { name: /Start from topics/ }).click();
   await expect(page).toHaveURL(/\?by=topic$/);
   await expect(gridDots(page, 'default')).toHaveCount(192);
@@ -187,7 +186,6 @@ test('V7 show non-matching dots: from norm C (17 dots by topic) to fixed blocks,
   await expect(box).not.toBeChecked();
   await box.check();
   await expect(page).toHaveURL(/non=1/);
-  await expect(page.locator('body')).toHaveAttribute('data-layout', 'adaptive');
   await expect(gridDots(page)).toHaveCount(192);
   await expect(gridDots(page, 'full')).toHaveCount(17);
   await expect(gridDots(page, 'none')).toHaveCount(175);
@@ -206,10 +204,10 @@ test('“Show non-matching dots” is shown only where it can act (owner, 2026-1
     await ready(page);
     await expect(box, qs).toBeVisible();
   }
-  // A lens draws every dot already; with nothing chosen there is nothing to fade; view 1 never shows it.
+  // A lens draws every dot already; with nothing chosen there is nothing to fade.
   // non=1 in the URL is kept but does nothing there: the legend keeps the lens wording.
   for (const qs of ['by=topic', `by=topic&${STAB}`, `by=topic&${STAB}&norm=C`, 'by=job', 'by=job&job=Diplomat&norm=C',
-    'by=institution&norm=C', 'by=institution&institution=EEAS', 'view=1&by=topic&norm=C']) {
+    'by=institution&norm=C', 'by=institution&institution=EEAS']) {
     await page.goto(`./?${qs}&non=1`);
     await ready(page);
     await expect(box, qs).toBeHidden();
@@ -276,13 +274,35 @@ test('a dot click chooses its item; Escape closes the panel and clears the item'
   await expect(gridDots(page)).toHaveCount(39); // links per type: Institutions 39
 });
 
-test('view 1 stays available and ignores view 2 options', async ({ page }) => {
-  await page.goto(`./?view=1&by=topic&${STAB}&non=1`);
-  await ready(page);
-  await expect(page.locator('body')).toHaveAttribute('data-layout', 'fixed');
-  await expect(page.locator('button.dot')).toHaveCount(192);
-  await expect(page.getByLabel('Show non-matching dots')).toBeHidden();
-  await expect(page.getByLabel('Search items or institutions')).toBeVisible();
+test('old view 1 links open the tracker with the same state: ?view and block keys ignored, nothing on the page', async ({ page }) => {
+  const snapshot = async () => ({
+    url: new URL(page.url()).search,
+    dots: await gridDots(page).count(),
+    full: await gridDots(page, 'full').count(),
+    partial: await gridDots(page, 'partial').count(),
+    cards: await page.locator('article.card').count(),
+    heading: await page.locator('#count-heading').textContent(),
+    chips: await page.locator('.chip').allTextContents(),
+  });
+  for (const [old, plain] of [
+    [`view=1&by=topic&${STAB}`, `by=topic&${STAB}`],
+    ['view=1&by=topic&norm=C', 'by=topic&norm=C'],
+    ['view=2&by=job&job=Diplomat', 'by=job&job=Diplomat'],
+    [`view=1&by=topic&item=${ENISA}`, `by=topic&item=${ENISA}`],
+    // view 1 always wrote by=topic next to block (normalizeState); a bare ?view=1 opened the start screen, as now
+    ['view=1&by=topic&block=Incident+response+and+management&bnorm=B&btype=Legislation', 'by=topic'],
+    ['view=1', ''],
+  ]) {
+    await page.goto(`./?${plain}`);
+    await ready(page);
+    const expected = await snapshot();
+    expect(expected.url).toBe(plain ? `?${plain}` : '');
+    await page.goto(`./?${old}`);
+    await ready(page);
+    expect(await snapshot(), old).toEqual(expected); // same URL (old keys dropped), same dots, cards, count and chips
+    await expect(page.locator('#data-banner')).toBeHidden();
+    await expect(page.locator('.crumbs, .block-focus')).toHaveCount(0);
+  }
 });
 
 test.describe('V8 mobile', () => {

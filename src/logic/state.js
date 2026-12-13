@@ -1,68 +1,55 @@
 // Single store, mirrored in the URL query string (BUILD_SPEC 9). Pure: no DOM, no history access here.
-import { TOPICS, JOBS, INSTITUTIONS, TYPES, ORIENTATIONS, VIEWS, DEFAULT_VIEW } from '../config.js';
+import { TOPICS, JOBS, INSTITUTIONS, TYPES, ORIENTATIONS } from '../config.js';
 
 export const DEFAULT_STATE = Object.freeze({
-  view: DEFAULT_VIEW, // '1' fixed | '2' adaptive (BUILD_SPEC 8)
   tab: 'explore', // explore | methodology
   by: '', // '' (opening, S0) | topic | job | institution
   q: '',
-  item: '', // chosen entity_id: a criterion in view 2, a selection (dims the rest) in view 1
+  item: '', // chosen entity_id: a criterion like the others (turns its dots yellow, shows a chip)
   norm: '',
   orientation: '', // positive | prohibitive
   type: '',
   topic: '',
   job: '',
   institution: '', // institution_primary (filled) or institution_secondary (ring)
-  block: '', // view 1: focused topic block (S6)
-  bnorm: '', // view 1: drill-down inside the focused block
-  btype: '',
   all: false, // search: show every item that mentions the query (list mode)
   sec: true, // include secondary matches (sec=0 in the URL when off)
-  non: false, // view 2: show non-matching dots (fixed layout, faded)
+  non: false, // show non-matching dots (fixed layout, faded); acts only where canShowNonMatching
   table: false, // “View as table”
 });
 
 /** URL keys in serialisation order. */
 export const URL_KEYS = Object.freeze(Object.keys(DEFAULT_STATE));
-/** Criteria that filter dots in both views. `item` is added in view 2 (see `criteriaOf`). */
+/** Criteria that filter dots. `item` is one too (see `criteriaOf`), but is kept apart for the panel and chips. */
 export const CRITERIA_KEYS = Object.freeze(['q', 'norm', 'orientation', 'type', 'topic', 'job', 'institution']);
 const BOOLEAN_KEYS = new Set(['all', 'sec', 'non', 'table']);
 const MAX_QUERY = 200;
 
-export const isAdaptive = (state) => state.view === '2';
-
-/**
- * The chosen item is a criterion (it filters and turns dots yellow) in view 2. In view 1 it is a selection
- * that dims the other dots.
- */
-export const itemIsCriterion = (state) => isAdaptive(state);
-
 /**
  * Lenses on the topic grid (INSTRUCTIONS v2): every link stays in its topic block and only the highlighting
  * changes. The job and institution paths always; the topic path once a topic is chosen (its block is
- * highlighted, the others dimmed). View 1 is always drawn that way; in view 2 this forces the fixed layout.
+ * highlighted, the others dimmed). A lens forces the fixed layout.
  */
 export const isLens = (state) => state.by === 'job' || state.by === 'institution' || (state.by === 'topic' && state.topic !== '');
 
 /**
- * “Show non-matching dots” can only act in view 2 on the topic path with no topic chosen and an item, search
+ * “Show non-matching dots” can only act on the topic path with no topic chosen and an item, search
  * or filter set: every lens already draws all dots with non-matches pale, and with nothing chosen there is
  * nothing to fade (owner, 2026-12-13). Elsewhere the box is hidden and `non` has no effect.
  */
 export const canShowNonMatching = (state) =>
-  isAdaptive(state) && state.by === 'topic' && state.topic === '' && (hasCriteria(state) || String(state.item ?? '') !== '');
+  state.by === 'topic' && state.topic === '' && (hasCriteria(state) || String(state.item ?? '') !== '');
 
 /** The active criteria of a state as an object (empty strings for inactive ones). */
 export function criteriaOf(state) {
   const c = Object.fromEntries(CRITERIA_KEYS.map((k) => [k, state[k]]));
-  c.item = itemIsCriterion(state) ? state.item : '';
+  c.item = state.item;
   return c;
 }
 
 /** Allowed values per key, from the model and config. `null` = free text. */
 function allowedValues(model) {
   return {
-    view: [...VIEWS],
     tab: ['explore', 'methodology'],
     by: ['topic', 'job', 'institution'],
     q: null,
@@ -73,9 +60,6 @@ function allowedValues(model) {
     job: [...new Set([...JOBS.map((j) => j.value), ...model.jobs])],
     institution: [...new Set([...INSTITUTIONS.map((i) => i.value), ...(model.institutions ?? [])])],
     item: model.entities.map((e) => e.entity_id),
-    block: [...new Set([...TOPICS.map((t) => t.value), ...model.topics])],
-    bnorm: model.norms.map((n) => n.norm_id),
-    btype: [...TYPES],
   };
 }
 
@@ -121,34 +105,24 @@ export function hasCriteria(state) {
 
 /** S0: nothing chosen yet. */
 export function isOpening(state) {
-  return state.tab === 'explore' && state.by === '' && !hasCriteria(state) && !state.item && !state.block;
+  return state.tab === 'explore' && state.by === '' && !hasCriteria(state) && !state.item;
 }
 
-/** Keep the state coherent: drill-down needs its parent (view 1 only); anything chosen leaves the opening. */
+/** Keep the state coherent: an empty search resets “all”; anything chosen leaves the opening. */
 export function normalizeState(s) {
   const out = { ...s };
-  if (out.view !== '1') out.block = '';
-  if (!out.block) { out.bnorm = ''; out.btype = ''; }
-  if (!out.bnorm) out.btype = '';
   if (out.q.trim() === '') { out.q = ''; out.all = false; }
-  if (out.by === '' && (hasCriteria(out) || out.item || out.block || out.table || out.non)) out.by = 'topic';
+  if (out.by === '' && (hasCriteria(out) || out.item || out.table || out.non)) out.by = 'topic';
   return out;
 }
 
-/** “Clear all”: reset every criterion and the selection; keep the layout, tab, starting point and display options. */
+/** “Clear all”: reset every criterion and the selection; keep the tab, starting point and display options. */
 export function clearAll(state) {
   return normalizeState({
-    ...DEFAULT_STATE, view: state.view, tab: state.tab, by: state.by || 'topic', table: state.table, sec: state.sec, non: state.non,
+    ...DEFAULT_STATE, tab: state.tab, by: state.by || 'topic', table: state.table, sec: state.sec, non: state.non,
   });
 }
 
-/** One step up in the block drill-down (Escape / breadcrumb). */
-export function drillUp(state) {
-  if (state.btype) return { ...state, btype: '' };
-  if (state.bnorm) return { ...state, bnorm: '' };
-  if (state.block) return { ...state, block: '' };
-  return state;
-}
 
 /** Minimal store. `set` merges a patch (or applies a function), normalizes and notifies. */
 export function createStore(initial) {

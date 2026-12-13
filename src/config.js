@@ -172,17 +172,11 @@ export const META_KEYS = Object.freeze([
   "contact",
 ]);
 
-export const SEARCH_DEBOUNCE_MS = 150;
-
-/** Layouts (BUILD_SPEC 8): '1' = fixed topic blocks, '2' = adaptive. The default is left out of the URL. */
-export const VIEWS = Object.freeze(["1", "2"]);
-export const DEFAULT_VIEW = "2";
-
-/** View 2: at or below this many visible links, each link is shown as a card (BUILD_SPEC 5.7). Tune by eye. */
+/** At or below this many visible links, each link is shown as a card (BUILD_SPEC 5.7). Tune by eye. */
 export const CARD_THRESHOLD = 12;
 
 /**
- * View 2 motion (BUILD_SPEC 11), in ms: leavers shrink and fade, stayers move, enterers and cards grow in.
+ * Motion (BUILD_SPEC 11), in ms: leavers shrink and fade, stayers move, enterers and cards grow in.
  * Keep the total (enterDelay + enter) at about half a second. Reduced motion: no animation at all.
  */
 export const MOTION = Object.freeze({

@@ -25,7 +25,7 @@
 ## Raised while building view 2 (2026-11-12)
 
 17. **Fresh load in view 2:** keep the opening question (S0, as the spec says), or start straight from all dots (wireframe board 1, “v2 start all dots”)?
-18. **Matrix in view 2:** cells whose links match only through a secondary topic show a ring (same as view 1). Wireframe 3 shows them grey, so only the chosen column is highlighted. Which reading is intended?
+18. **Matrix:** cells whose links match only through a secondary topic show a ring (as view 1 did; view 1 was removed on 2026-12-13, so the comparison is moot but the question stands). Wireframe 3 shows them grey, so only the chosen column is highlighted. Which reading is intended?
 19. **Item chip:** “Item: ENISA” (short name, as the spec says) or the full name (wireframe 5)?
 20. **New microcopy to review** (all in `copy.json`): the count line sentences (`countLine`), card labels and chips (`cards`), the combobox texts (`controls.find*`), the view 2 legend (`legendV2`), and the two checkbox labels.
 21. **Card threshold:** 12 links or fewer become cards (`CARD_THRESHOLD` in `config.js`). Check by eye once the client has tried it.
@@ -47,7 +47,7 @@
 ## Raised with the page changes (2026-12-06)
 
 30. **Make the v2 columns required** (`full_text`, `institution_primary`, `institution_secondary`) once the v2 data is live in `data/`: move them from `OPTIONAL_COLUMNS` to `REQUIRED_COLUMNS` in `src/data/load.js` and drop the “no institution columns yet” note.
-31. **Topic in view 2:** “clicking a topic tile highlights its card and dims the others” is implemented as a lens in both views, so view 2 no longer regroups by norm when a topic is chosen (it still adapts to items, search, norm and type). Intended, or should view 2 keep its adaptive topic behaviour (and the highlight apply to view 1 only)?
+31. **Topic in view 2:** “clicking a topic tile highlights its card and dims the others” is implemented as a lens in both views, so view 2 no longer regroups by norm when a topic is chosen (it still adapts to items, search, norm and type). Intended, or should view 2 keep its adaptive topic behaviour (and the highlight apply to view 1 only)? (Accepted 2026-12-06; with view 1 removed on 2026-12-13 the alternative no longer exists.)
 32. ~~**European Commission:** no tile and no dropdown entry, so its 144 links can only be seen through a search for the item “European Commission” or as other institutions’ secondary links. Fine, or should the dropdown offer it?~~ Answered differently 2026-12-12 (see DECISIONS): the Commission gets a tile and a dropdown entry, second in label order.
 33. **Tile counts:** each tile shows “primary · primary or secondary” (as the job chips did). Keep, or drop the counts like on the cards?
 34. **“Not specified” as a seventh job tile** (dashed, with its note). Keep, or show only the six categories? (2026-12-08: with data_v2-2 no link has an empty job, so the tile is not shown; it reappears only if an empty `actor1` comes back.)
@@ -87,3 +87,8 @@
 ## Raised with the institution note (2026-12-13)
 
 50. ~~**“Show non-matching dots” has no effect on most paths** (see DECISIONS, 2026-12-13). It only changes the dots in view 2 on the topic path with no topic chosen and an item, search, norm or type filter; on every lens (a chosen topic, the job path, the institution path) all dots are already drawn with non-matches pale. Proposed: show the box only where it can act (view 2, topic path, no topic chosen, at least one filter or search) and hide it elsewhere, as view 1 already does; rewrite e2e V7 to start from such a state (e.g. `by=topic&norm=C`) so it fails if the box breaks. Alternative: keep it visible but disabled with a hint (“All dots are already shown”). Hide, disable, or something else?~~ Answered 2026-12-13 (see DECISIONS): hide it wherever it has no effect; shown only in view 2, topic path, no topic chosen, with an item, search or filter. V7 rewritten to start from `by=topic&norm=C`.
+
+## Raised with removing view 1 (2026-12-13)
+
+51. ~~**What view 1 offered that the one view does differently** (see DECISIONS, 2026-12-13). Is any of this worth bringing back? (a) The block drill-down topic › norm › type › item, with a breadcrumb, Escape to go up and item rows with link counts per type. Now a norm plus a type lists the items as cards when there are 12 links or fewer; with a topic chosen as well, the topic lens keeps every dot and only highlights the matches. (b) In the old search box, Enter picked the first of several results; now a result row is clicked, or a suggestion is chosen with ArrowDown and Enter in “Find an item”. (c) The view 1 live-region sentence also gave the number of norms and of secondary matches (“85 links match the filters across 8 norms, 49 of them through a secondary…”); the one view says “85 of 192 links match: job Diplomat.”~~ Answered 2026-12-13 (owner): accepted as is, no code change.
+52. ~~**Table caption** (`grid.tableCaption`): “All links, grouped by topic…”, but the table lists the visible links only (all of them on a lens or with “Show non-matching dots”). It was already so in view 2; now it is the only behaviour. Reword, e.g. “The links shown, grouped by topic…”? (Copy not changed.)~~ Answered 2026-12-13 (owner): the caption now starts “Links shown, grouped by topic.”; the rest is unchanged.

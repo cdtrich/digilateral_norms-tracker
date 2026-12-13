@@ -476,7 +476,7 @@ test("norm pop-up shows the full norm text from the data", async ({ page }) => {
 test("counts on the page match the CSVs: methodology totals, matrix cells = dots per norm and topic", async ({
   page,
 }) => {
-  await page.goto("./?view=1&by=topic");
+  await page.goto("./?by=topic");
   await ready(page);
   const cells = await page
     .locator(".matrix__table tbody tr")

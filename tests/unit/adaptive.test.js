@@ -11,7 +11,7 @@ import { createMatcher, matchLevel } from '../../src/logic/match.js';
 import { suggestItems } from '../../src/logic/search.js';
 import { parseQuery, serializeQuery, DEFAULT_STATE, clearAll, criteriaOf, canShowNonMatching } from '../../src/logic/state.js';
 import { derive, countLine } from '../../src/logic/view.js';
-import { TYPES, CARD_THRESHOLD, DEFAULT_VIEW } from '../../src/config.js';
+import { TYPES, CARD_THRESHOLD } from '../../src/config.js';
 import { loadFixtureModel, fixtureRaw } from './helpers.js';
 
 const m = loadFixtureModel();
@@ -112,7 +112,7 @@ test('5.2 includeSecondary off: partial becomes none (fixture)', () => {
 });
 
 // ── 5.8 show non-matching ───────────────────────────────────────────────────────────────────────
-test('5.8 show non-matching dots: the fixed layout of view 1, every link, same positions', () => {
+test('5.8 show non-matching dots: the fixed layout (as on a lens), every link, same positions', () => {
   const L = layout({ topic: STAB }, { showNonMatching: true });
   const fixed = fixedLayout(m.links, m.norms);
   assert.equal(L.fixed, true);
@@ -122,17 +122,17 @@ test('5.8 show non-matching dots: the fixed layout of view 1, every link, same p
   assert.equal(L.groups.reduce((a, g) => a + g.n, 0), 192);
 });
 
-test('5.8 “Show non-matching dots” is offered only in view 2, topic path, no topic, with an item, search or filter', () => {
-  const S = (p) => ({ ...DEFAULT_STATE, view: '2', by: 'topic', ...p });
+test('5.8 “Show non-matching dots” is offered only on the topic path, no topic, with an item, search or filter', () => {
+  const S = (p) => ({ ...DEFAULT_STATE, by: 'topic', ...p });
   for (const p of [{ norm: 'C' }, { q: 'NIS2' }, { item: EEAS }, { type: 'Legislation' }, { orientation: 'prohibitive' }])
     assert.equal(canShowNonMatching(S(p)), true, JSON.stringify(p));
   for (const p of [{}, { topic: STAB }, { topic: STAB, norm: 'C' }, { by: 'job' }, { by: 'job', job: 'Diplomat', norm: 'C' },
-    { by: 'institution', norm: 'C' }, { by: 'institution', institution: 'EEAS' }, { view: '1', norm: 'C' }])
+    { by: 'institution', norm: 'C' }, { by: 'institution', institution: 'EEAS' }])
     assert.equal(canShowNonMatching(S(p)), false, JSON.stringify(p));
 });
 
 test('5.8 the box acts where it is offered and nowhere else (a non=1 left in the URL does nothing on a lens)', () => {
-  const S = (p) => ({ ...DEFAULT_STATE, view: '2', by: 'topic', ...p });
+  const S = (p) => ({ ...DEFAULT_STATE, by: 'topic', ...p });
   const on = derive(m, S({ norm: 'C', non: true }));
   const off = derive(m, S({ norm: 'C', non: false }));
   assert.equal(on.showNonMatching, true);
@@ -166,29 +166,35 @@ test('5.9 suggestions: word-start match, grouped by type in config order, link c
 });
 
 // ── URL round-trip ──────────────────────────────────────────────────────────────────────────────
-test('URL: view, tab, item, sec and non round-trip; defaults are left out', () => {
-  assert.equal(DEFAULT_VIEW, '2');
+test('URL: tab, item, sec and non round-trip; defaults are left out', () => {
   assert.equal(serializeQuery(DEFAULT_STATE), '');
-  const qs = `?view=1&tab=methodology&by=job&q=NIS2&item=${EEAS}&norm=C&type=Legislation&topic=Stability+and+security&job=Diplomat&sec=0&non=1`;
+  const qs = `?tab=methodology&by=job&q=NIS2&item=${EEAS}&norm=C&type=Legislation&topic=Stability+and+security&job=Diplomat&sec=0&non=1`;
   const { state, ignored } = parseQuery(qs, m);
   assert.deepEqual(ignored, []);
-  assert.equal(state.view, '1');
   assert.equal(state.tab, 'methodology');
   assert.equal(state.sec, false);
   assert.equal(state.non, true);
   assert.deepEqual(parseQuery(serializeQuery(state), m).state, state);
   const { state: s2 } = parseQuery(`?item=${EEAS}&sec=1&non=0`, m);
   assert.equal(serializeQuery(s2), `?by=topic&item=${EEAS}`);
-  const bad = parseQuery('?view=3&sec=maybe&non=yes', m);
-  assert.deepEqual(bad.ignored.map((i) => i.key), ['view', 'sec', 'non']);
-  assert.equal(bad.state.view, '2');
-  assert.equal(parseQuery('?view=2&block=Critical+infrastructure', m).state.block, ''); // block focus is view 1 only
+  const bad = parseQuery('?sec=maybe&non=yes', m);
+  assert.deepEqual(bad.ignored.map((i) => i.key), ['sec', 'non']);
 });
 
-test('state: item is a criterion in view 2 only; Clear all keeps sec and non', () => {
+test('URL: old view 1 links (?view=, block, bnorm, btype) open the one view with the same state', () => {
+  const plain = parseQuery(`?by=topic&topic=Stability+and+security&item=${EEAS}`, m).state;
+  for (const extra of ['view=1', 'view=2', 'block=Critical+infrastructure', 'bnorm=A', 'btype=Policies', 'view=1&block=Critical+infrastructure&bnorm=A&btype=Policies']) {
+    const { state, ignored } = parseQuery(`?${extra}&by=topic&topic=Stability+and+security&item=${EEAS}`, m);
+    assert.deepEqual(state, plain, extra);
+    assert.ok(ignored.length > 0 && ignored.every((i) => i.reason === 'unknown parameter'), extra); // logged, not shown
+    assert.ok(!serializeQuery(state).match(/view=|block=|bnorm=|btype=/), extra);
+  }
+  assert.ok(!('view' in DEFAULT_STATE) && !('block' in DEFAULT_STATE));
+});
+
+test('state: the item is a criterion; Clear all keeps sec and non', () => {
   const s = { ...DEFAULT_STATE, by: 'topic', item: EEAS };
   assert.equal(criteriaOf(s).item, EEAS);
-  assert.equal(criteriaOf({ ...s, view: '1' }).item, '');
   const cleared = clearAll({ ...s, topic: STAB, sec: false, non: true });
   assert.equal(cleared.item, '');
   assert.equal(cleared.topic, '');
@@ -247,11 +253,9 @@ test('golden: ENISA alone, dot mode, “n of N” headers', () => {
 });
 
 // ── derive + count line + announcement ─────────────────────────────────────────────────────────
-test('derive (view 2): item chip, announcement, count line', () => {
+test('derive: item chip, announcement, count line', () => {
   const S = (p) => ({ ...DEFAULT_STATE, by: 'topic', ...p });
   const v = derive(m, S({ item: EEAS, topic: STAB }));
-  assert.equal(v.adaptive, true);
-  assert.equal(v.dimmed, false);
   assert.deepEqual(v.chips.map((c) => c.label), ['Item: EEAS', 'Topic: Stability & security']);
   assert.equal(v.announce, '8 of 192 links match: item EEAS, topic Stability and security.');
   // A chosen topic is a lens (INSTRUCTIONS v2): every link stays in its topic block.
@@ -273,12 +277,4 @@ test('derive (view 2): item chip, announcement, count line', () => {
   const non = countLine(derive(m, S({ topic: STAB, non: true })), copy);
   assert.equal(non.heading, '93 of 192 links');
   assert.match(non.text, /All 192 links stay in their topic blocks/);
-});
-
-test('derive (view 1) is unchanged by the item criterion: selection dims, no item chip', () => {
-  const v = derive(m, { ...DEFAULT_STATE, view: '1', by: 'topic', item: ENISA });
-  assert.equal(v.adaptive, false);
-  assert.equal(v.dimmed, true);
-  assert.deepEqual(v.chips, []);
-  assert.equal(v.layout.fixed, true);
 });

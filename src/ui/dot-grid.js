@@ -1,7 +1,7 @@
-// DotGrid (BUILD_SPEC 7): one keyed renderer (key = link_id) for both layout strategies.
-// View 1 always draws layout-fixed (topic blocks, every link); view 2 draws layout-adaptive
-// (topic blocks, norm or type groups, or cards). Dot and card elements are created once per link and
-// reused, so view 2 can animate them (motion.js). Updates that keep the structure only change dot states.
+// DotGrid (BUILD_SPEC 7): one keyed renderer (key = link_id). It draws what layout-adaptive returns:
+// topic blocks (every link on a lens or with “Show non-matching dots”, else the matches), norm or type
+// groups, or cards. Dot and card elements are created once per link and reused, so changes can be
+// animated (motion.js). Updates that keep the structure only change dot states.
 import { TOPIC_LAYOUT } from '../config.js';
 import { h, fmt, normTag, orientationWord, plural, typeBadge } from './dom.js';
 import { shortTopic } from '../logic/view.js';
@@ -52,15 +52,13 @@ export function createDotGrid(ctx) {
     return box;
   }
 
-  /** Norm group: letter, DO/DON’T tag, norm title, dots. Used inside topic blocks and as a view 2 group. */
+  /** Norm group: letter, DO/DON’T tag, norm title, dots. Used inside topic blocks and as a group of its own. */
   function normGroup(g, { topic, count, L, next }) {
     const norm = model.normById.get(g.value);
-    const label = topic !== undefined && !L
-      ? `${shortTopic(topic)}, Norm ${g.value}, ${orientationWord(norm?.orientation)}, ${g.n} ${linksWord(g.n)}`
-      : `${topic !== undefined ? `${shortTopic(topic)}, ` : ''}Norm ${g.value}, ${orientationWord(norm?.orientation)}: ${norm?.title ?? ''}, ${countA11y(g, L)}`;
+    const label = `${topic !== undefined ? `${shortTopic(topic)}, ` : ''}Norm ${g.value}, ${orientationWord(norm?.orientation)}: ${norm?.title ?? ''}, ${countA11y(g, L)}`;
     return h('div', {
       class: `norm-group${norm?.orientation === 'prohibitive' ? ' norm-group--dont' : ''}`,
-      role: 'group', 'aria-label': label, 'data-gkey': g.key, tabindex: L ? -1 : null,
+      role: 'group', 'aria-label': label, 'data-gkey': g.key, tabindex: -1,
     },
       h('div', { class: 'norm-group__head', 'aria-hidden': 'true' },
         h('span', { class: 'norm-letter' }, g.value), normTag(norm?.orientation),
@@ -81,22 +79,17 @@ export function createDotGrid(ctx) {
       dotsBox(g.links, next));
   }
 
-  /** Topic block. View 1: the title opens block focus. View 2: a plain heading. */
+  /** Topic block. Its title chooses the topic, as the topic tile does. */
   function topicBlock(g, L, next) {
     const titleId = `block-${slug(g.value)}`;
-    const v2 = !L.fixed || L.v2;
-    return h('section', { class: 'block', role: 'group', 'aria-labelledby': titleId, 'data-gkey': g.key, tabindex: v2 ? -1 : null },
+    return h('section', { class: 'block', role: 'group', 'aria-labelledby': titleId, 'data-gkey': g.key, tabindex: -1 },
       h('header', { class: 'block__head' },
-        // Clickable title (REVISIONS v2): view 1 opens block focus, view 2 chooses the topic. No count: the
-        // number at the top right of each block was dropped as redundant.
+        // Clickable title (REVISIONS v2). No count: the number at the top right of each block was dropped as redundant.
         h('h3', { class: 'block__title' },
-          v2
-            ? h('button', { type: 'button', id: titleId, class: 'block__title-btn', onClick: () => actions.chooseTopic(g.value),
-              'aria-label': fmt(copy.blockTitle.choose, { topic: g.value }) }, g.value)
-            : h('button', { type: 'button', id: titleId, class: 'block__title-btn', onClick: () => actions.focusBlock(g.value),
-              'aria-label': `${g.value}, ${g.n} ${copy.grid.linksWord}. Open this topic` }, g.value))),
+          h('button', { type: 'button', id: titleId, class: 'block__title-btn', onClick: () => actions.chooseTopic(g.value),
+            'aria-label': fmt(copy.blockTitle.choose, { topic: g.value }) }, g.value))),
       h('div', { class: 'block__norms' },
-        g.subgroups.map((s) => normGroup(s, { topic: g.value, count: v2 ? s.countText ?? String(s.n) : null, L: v2 ? L : null, next }))));
+        g.subgroups.map((s) => normGroup(s, { topic: g.value, count: s.countText ?? String(s.n), L, next }))));
   }
 
   /** Masonry columns for topic blocks: 3 columns follow the wireframe layout; fewer fill greedily by size. */
@@ -152,7 +145,7 @@ export function createDotGrid(ctx) {
       nodes = groups.map(([g, topic]) => cardGroup(g, L, view, next, topic));
       el.className = 'dot-grid dot-grid--cards';
     } else if (L.groupBy === 'topic') {
-      nodes = masonry(L.groups, { ...L, v2: view.adaptive }, next);
+      nodes = masonry(L.groups, L, next);
       el.className = 'dot-grid dot-grid--blocks';
     } else {
       nodes = [h('div', { class: 'group-panel' }, L.groups.map((g) =>
@@ -166,7 +159,7 @@ export function createDotGrid(ctx) {
   // The column count only shapes the topic-block masonry; leaving it out elsewhere keeps a resize
   // (e.g. the panel opening) from rebuilding the grid and cancelling a running animation.
   const masonryCols = (view) => (view.layout.groupBy === 'topic' && view.layout.mode === 'dots' ? cols : 0);
-  const signature = (view) => JSON.stringify([masonryCols(view), view.adaptive, view.layout.mode, view.layout.groupBy,
+  const signature = (view) => JSON.stringify([masonryCols(view), view.layout.mode, view.layout.groupBy,
     view.layout.groups.map((g) => [g.key, g.countText, (g.subgroups ?? [g]).map((s) => [s.key, s.countText, s.links.map((l) => l.link_id)])])]);
 
   function render(state, view, { animate = true } = {}) {
@@ -178,12 +171,12 @@ export function createDotGrid(ctx) {
       const hadFocus = el.contains(active);
       const focusLink = hadFocus && active.dataset.link ? Number(active.dataset.link) : null;
       const focusGroup = hadFocus ? active.closest('[data-gkey]')?.dataset.gkey : null;
-      const before = animate && view.adaptive ? motion.snapshot(shown) : new Map();
+      const before = animate ? motion.snapshot(shown) : new Map();
       motion.cancel();
       const { nodes, next } = build(view);
       el.replaceChildren(...nodes);
       shown = next;
-      if (animate && view.adaptive) motion.play(before, next);
+      if (animate) motion.play(before, next);
       if (hadFocus) restoreFocus(focusLink, focusGroup);
     } else if (view.layout.mode === 'cards') {
       for (const [id, c] of shown) if (cards.get(id) === c) updateCard(c, { status: view.statusById.get(id), criteria: view.criteria, showItem: !view.criteria.item, selected: id === ctx.ui.selectedLink }, copy);
