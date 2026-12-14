@@ -41,4 +41,4 @@ Replace `data/norms.csv`, `entities.csv`, `links.csv` (and `meta.json`), then ru
 
 ## Deploy
 
-GitHub Pages via `.github/workflows/deploy.yml` (Settings → Pages → Source: **GitHub Actions**). On every push to `main` it runs the data check and the tests, then publishes the committed files minus the dev-only paths. For a custom subdomain, add a `CNAME` file at the root.
+GitHub Pages via `.github/workflows/deploy.yml` (Settings → Pages → Source: **GitHub Actions**). On every push to `main` it runs the data check and the tests, then publishes the committed files minus the dev-only paths. Served at https://norms.digilateral.eu/ (custom domain set in Settings → Pages, DNS CNAME to GitHub Pages). With Actions deployment GitHub ignores a `CNAME` file in the repo, so there is none; the page uses relative paths only and needs no change for the domain.

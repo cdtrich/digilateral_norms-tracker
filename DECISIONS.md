@@ -223,3 +223,7 @@
 - The methodology section “Data preparation” (`id: preparation` in `copy.json`) is deleted with all its text: the v1 bullets (name variants merged, typos corrected, “Not specified”, the two recoded types, the added “orientation” field), the v2 bullets (nightly script from the Google Sheet, trimming only, when it stops, when it warns, “Not specified”) and its v2 “To confirm” text. The contents list loses the entry. Redundant once the downloads and the cleaning log references were gone.
 - The computed facts it used (`notSpecifiedNorms`, `hasNotSpecified`) stay in `methodologyFacts`: the coding and topics-jobs sections and the job note still use them.
 - Tests: the v1 methodology e2e test checks the v1 heading “Topics and job categories” instead of the v1 preparation text; the v2 test checks `#preparation` is absent.
+
+## Domain (2026-12-14)
+
+- Served at norms.digilateral.eu via CNAME, 2026-12-14
