@@ -372,12 +372,7 @@ test("methodology with v2 data: contents, v2 text, To confirm boxes, no download
   await expect(page.locator("#topics-jobs h2")).toHaveText(
     "Topics, job categories and institutions",
   );
-  await expect(page.locator("#preparation")).toContainText(
-    "The script changes nothing in the content.",
-  );
-  await expect(page.locator("#preparation")).not.toContainText(
-    "name variants of items were merged",
-  );
+  await expect(page.locator("#preparation")).toHaveCount(0); // section removed (owner, 2026-12-14)
   await expect(page.locator("#types")).not.toContainText("combined type");
   // 7 job categories and no empty primary job: no “Not specified” sentences
   await expect(page.locator(".meth-body")).toContainText(

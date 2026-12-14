@@ -262,47 +262,6 @@
         "confirm": "the wording of this note."
       },
       {
-        "id": "preparation",
-        "nav": "Data preparation",
-        "heading": "Data preparation",
-        "bullets": [
-          {
-            "v1": "100 name variants of items were merged into {entities} items (for example ENISA and its long form)."
-          },
-          {
-            "v1": "Typos, encoding errors and one inconsistent topic label were corrected."
-          },
-          {
-            "v1": "{notSpecifiedNorms} has no job category in the source and shows as “Not specified”."
-          },
-          {
-            "v1": "Two links labelled “Institutions and Partnerships” were assigned the type the same item has elsewhere."
-          },
-          {
-            "v1": "The norm-level field “orientation” (positive or prohibitive) was added."
-          },
-          {
-            "v2": "The data comes from a Google Sheet kept by the authors. Every night a script reads it, checks it and, if it passes, publishes it here. The data cut-off date is the date of the last run that changed the data."
-          },
-          {
-            "v2": "The script changes nothing in the content. It only removes spaces at the start and end of cells, and logs every cell it trimmed."
-          },
-          {
-            "v2": "It stops, and the data already online stays as it is, if a value is not in the sheet’s lists of types, topics, job categories and institutions, a required field is empty, a norm label does not match its tab, or one item has two types."
-          },
-          {
-            "v2": "It warns about item names that are not in the sheet’s list of items, and about names that look like spelling variants of each other. Warnings do not stop it."
-          },
-          {
-            "if": "hasNotSpecified",
-            "v2": "{notSpecifiedNorms} has no job category in the source and shows as “Not specified”."
-          }
-        ],
-        "confirm": {
-          "v2": "the answers to the open points of the data check (labels, recoded rows, institution mappings)."
-        }
-      },
-      {
         "id": "limits",
         "nav": "Limits",
         "heading": "Limits",

@@ -58,7 +58,7 @@
 ## Raised with step 6 (2026-12-06)
 
 36. **Sheet README tab** still describes `size` and `version` and says the Commission is not listed “for now”. Suggested replacement text is in the step 6 hand-back (the README tab is not read by the pipeline, so this is for the authors only).
-37. **New microcopy to review:** the v2 variants in `copy.json` (`controls.commissionHelper`, `commissionNote`, `tiles.*.explain`, the methodology sections what-it-shows, coding, topics-jobs, types, commission, preparation; download removed 2026-12-14) and `methodology.contents`, `cutoffLabel`, `cutoffPlaceholder`.
+37. **New microcopy to review:** the v2 variants in `copy.json` (`controls.commissionHelper`, `commissionNote`, `tiles.*.explain`, the methodology sections what-it-shows, coding, topics-jobs, types, commission; preparation and download removed 2026-12-14) and `methodology.contents`, `cutoffLabel`, `cutoffPlaceholder`.
 
 ## Raised with data v2-2 (2026-12-08)
 

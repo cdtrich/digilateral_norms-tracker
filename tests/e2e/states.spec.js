@@ -410,8 +410,8 @@ test("Methodology with v1 data: placeholders, computed counts", async ({
   await expect(
     page.locator("#version .meta-field--source_report_version"),
   ).toHaveText(emptyField("source_report_version"));
-  await expect(page.locator("#preparation")).toContainText(
-    "name variants of items were merged",
+  await expect(page.locator("#topics-jobs h2")).toHaveText(
+    "Topics and job categories",
   ); // v1 text
   await expectNoSeriousAxe(page, "methodology");
 });
