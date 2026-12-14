@@ -282,9 +282,6 @@
             "v1": "The norm-level field “orientation” (positive or prohibitive) was added."
           },
           {
-            "v1": "Every change is listed in the cleaning log below, and the R script that makes them is available for download."
-          },
-          {
             "v2": "The data comes from a Google Sheet kept by the authors. Every night a script reads it, checks it and, if it passes, publishes it here. The data cut-off date is the date of the last run that changed the data."
           },
           {
@@ -299,9 +296,6 @@
           {
             "if": "hasNotSpecified",
             "v2": "{notSpecifiedNorms} has no job category in the source and shows as “Not specified”."
-          },
-          {
-            "v2": "The cleaning log below lists every step and warning of the last run, and the R script is available for download."
           }
         ],
         "confirm": {
