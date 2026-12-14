@@ -7,7 +7,7 @@ A hand-written static site: one `index.html`, ES modules and plain CSS. No frame
 ## What’s what
 
 - **Published, the page:** `index.html` is the page. `src/` holds its JavaScript and CSS. `fonts/` and `vendor/` hold the self-hosted fonts and D3 modules, with their licences. `.nojekyll` tells GitHub Pages to serve files unchanged.
-- **Published, the data:** `data/` holds the client’s read-only dataset, `meta.json` and the download files. `data/digilateral_norms_v0.xlsx`, the raw source file, is not published.
+- **Published, the data:** `data/` holds the client’s read-only dataset, `meta.json` and the provenance files the nightly Action commits (not linked from the page). `data/digilateral_norms_v0.xlsx`, the raw source file, is not published.
 - **Dev-only, in git:**
   - `tests/`: unit tests, and later browser and accessibility tests. `scripts/check-data.js` validates `data/`.
   - `package.json`, `package-lock.json` and `playwright.config.js` set up the test tools.

@@ -32,7 +32,7 @@ export const OPTIONAL_COLUMNS = Object.freeze({
 /** Whether the links carry institution columns (v2 data). */
 export const hasInstitutionColumns = (raw) => OPTIONAL_COLUMNS.links.every((c) => (raw.links?.columns ?? []).includes(c));
 
-/** Generation of the data: 'v2' (sheet pipeline, institution columns) or 'v1'. Copy and downloads follow it. */
+/** Generation of the data: 'v2' (sheet pipeline, institution columns) or 'v1'. Copy follows it. */
 export const dataGeneration = (raw) => (hasInstitutionColumns(raw) ? 'v2' : 'v1');
 
 function freezeRows(rows) {

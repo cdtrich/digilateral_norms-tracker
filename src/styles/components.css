@@ -899,7 +899,7 @@ tr.is-dont .matrix__rowhead {
   font-size: 24px;
   margin-bottom: 12px;
 }
-.meth-section ul:not(.downloads) {
+.meth-section ul {
   padding-left: 20px;
 }
 .meth-section li {
@@ -930,12 +930,6 @@ tr.is-dont .matrix__rowhead {
 }
 .fields th {
   width: 34%;
-}
-.downloads {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
 }
 
 /* ---------- Combobox, checkboxes ---------- */

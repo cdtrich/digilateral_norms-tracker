@@ -216,21 +216,16 @@ test('institution path with nothing chosen: the grid is shown (no waiting state)
 });
 
 
-// ── step 6: data generation, downloads, cut-off date, copy variants ───────────────────────────────
+// ── step 6: data generation, cut-off date, copy variants ─────────────────────────────────────────
 import { dataGeneration } from '../../src/data/load.js';
-import { downloadsFor } from '../../src/config.js';
 import { forData } from '../../src/ui/dom.js';
 import { formatIsoDate } from '../../src/ui/methodology.js';
 
-test('data generation: v1 without institution columns, v2 with them; downloads follow it', () => {
+test('data generation: v1 without institution columns, v2 with them', () => {
   assert.equal(dataGeneration(loadV1FixtureRaw()), 'v1');
   assert.equal(dataGeneration(loadFixtureRaw()), 'v2');
   assert.equal(m1.generation, 'v1');
   assert.equal(m2.generation, 'v2');
-  const files = (g) => downloadsFor(g).map((d) => d.file);
-  // owner, 2026-12-12: only the v2 workbook is offered; v1 data offers no download
-  assert.deepEqual(files('v2'), ['norms_tracker_data_v2.xlsx']);
-  assert.deepEqual(files('v1'), []);
 });
 
 test('v2 data needs data_version.json with a cut-off date (when supplied, like meta.json)', () => {

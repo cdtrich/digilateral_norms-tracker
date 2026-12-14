@@ -1,6 +1,6 @@
-// Methodology tab: section nav, copy with computed {tokens}, “To confirm” boxes, downloads, version and the
+// Methodology tab: section nav, copy with computed {tokens}, “To confirm” boxes, version and the
 // data cut-off date. Copy that depends on the data generation is a { v1, v2 } pair (see forData in dom.js).
-import { downloadsFor, SHOW_DRAFT_MARKERS } from "../config.js";
+import { SHOW_DRAFT_MARKERS } from "../config.js";
 import { h, fmt, forData } from "./dom.js";
 
 const MONTHS = [
@@ -140,33 +140,6 @@ export function createMethodology(ctx) {
             )
           : null,
         confirmBox(s.confirm),
-        s.downloads
-          ? [
-              // metaField("licence"),
-              // metaField("citation"),
-              h(
-                "ul",
-                { class: "downloads" },
-                downloadsFor(gen).map((d) =>
-                  h(
-                    "li",
-                    {},
-                    h(
-                      "a",
-                      {
-                        class: "btn btn--outline",
-                        href: `data/${d.file}`,
-                        download: d.file,
-                        title: d.label,
-                      },
-                      d.file,
-                    ),
-                  ),
-                ),
-              ),
-              // cutoffLine.cloneNode(true),
-            ]
-          : null,
         s.meta
           ? [
               h(

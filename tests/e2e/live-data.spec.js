@@ -52,7 +52,7 @@ test('live data: every link is a dot, no data banner, dots per norm and topic = 
   await expectNoSeriousAxe(page, 'live data, view 2');
 });
 
-test('live data: methodology totals, cut-off date and downloads come from data/', async ({ page, request }) => {
+test('live data: methodology totals and cut-off date come from data/', async ({ page }) => {
   await page.goto('./?tab=methodology');
   await ready(page);
   await expect(page.locator('.meth-body')).toContainText(`The tracker holds ${links.length} links across the ${norms.length} norms and ${entities.length} items.`);
@@ -62,7 +62,5 @@ test('live data: methodology totals, cut-off date and downloads come from data/'
   const date = `${d} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][mo - 1]} ${y}`;
   await expect(page.locator('#version .cutoff')).toHaveText(`Data cut-off: ${date}`);
   await expect(page.locator('body')).not.toContainText('[?]');
-  for (const href of await page.locator('.downloads a').evaluateAll((as) => as.map((a) => a.getAttribute('href'))))
-    expect((await request.get(href)).status(), href).toBe(200);
   await expectNoSeriousAxe(page, 'live data, methodology');
 });

@@ -4,7 +4,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { useFixture, fixtureText, fixtureLinks } from "./fixture.js";
-import { SHOW_DRAFT_MARKERS, downloadsFor } from "../../src/config.js";
+import { SHOW_DRAFT_MARKERS } from "../../src/config.js";
 import { readFileSync } from "node:fs";
 
 const copy = JSON.parse(readFileSync(new URL("../../src/content/copy.json", import.meta.url), "utf8"));
@@ -381,16 +381,13 @@ test("Clear all resets criteria and keeps the starting point", async ({
   );
 });
 
-// The v1 code path (v1 copy, v1 download, no cut-off date). The v2 methodology: v2-tiles.spec and live-data.spec.
-test("Methodology with v1 data: placeholders, computed counts, downloads", async ({
+// The v1 code path (v1 copy, no cut-off date). The v2 methodology: v2-tiles.spec and live-data.spec.
+test("Methodology with v1 data: placeholders, computed counts", async ({
   page,
-  request,
 }) => {
   await useFixture(page, "v1");
-  await page.goto("./?by=topic");
+  await page.goto("./?tab=methodology");
   await ready(page);
-  await page.getByRole("link", { name: "Download data" }).click();
-  await expect(page).toHaveURL(/tab=methodology.*#download$/);
   await expect(page.locator(".meth-body")).toContainText(
     "The tracker holds 196 links across the 11 norms and 91 items.",
   );
@@ -410,20 +407,12 @@ test("Methodology with v1 data: placeholders, computed counts, downloads", async
   await expect(page.locator("#version .cutoff")).toHaveText(
     "Data cut-off: to be confirmed",
   ); // v1: no data_version.json
-  await expect(page.locator("#download .meta-field--licence")).toHaveCount(0); // licence and citation not shown (owner, 2026-12-12)
   await expect(
     page.locator("#version .meta-field--source_report_version"),
   ).toHaveText(emptyField("source_report_version"));
-  await expect(page.locator("#download")).not.toContainText("[");
   await expect(page.locator("#preparation")).toContainText(
     "name variants of items were merged",
   ); // v1 text
-  await expect(page.locator(".downloads a")).toHaveCount(downloadsFor("v1").length);
-  for (const href of await page
-    .locator(".downloads a")
-    .evaluateAll((as) => as.map((a) => a.getAttribute("href")))) {
-    expect((await request.get(href)).status(), href).toBe(200);
-  }
   await expectNoSeriousAxe(page, "methodology");
 });
 

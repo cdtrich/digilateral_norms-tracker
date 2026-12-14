@@ -21,7 +21,7 @@ Branding: digilateral visual guide v1.2. Hosted on GitHub Pages (subdomain), als
 | What | Where | Rule |
 |---|---|---|
 | Data | `data/norms.csv`, `entities.csv`, `links.csv` | **Read-only.** The client's dataset is the truth. Never edit, "fix", merge, reassign or add rows. Report problems; do not patch them. |
-| Data provenance and downloads | `data/CLEANING_LOG.md`, `data/clean_norms_data.R`, `data/norms_tracker_data_v1.xlsx` | Shipped untouched. |
+| Data provenance | `data/CLEANING_LOG.md`, `data/clean_norms_data.R`, the workbook the nightly Action commits | Shipped untouched; not linked from the page (no downloads since 2026-12-14). |
 | UI copy | `src/content/copy.json` | Intro text, placeholders, explanations. Placeholders stay visibly marked. |
 | UI labels (short names, ordering, colors) | `src/config.js` | Presentation only. Never written back to data. |
 | Brand | `files/visual guide_v1.2.pdf` (reference only, not committed) | Colors and fonts are in `CLAUDE.md`. |
@@ -35,7 +35,7 @@ The repo layout is as built; this is the shape to keep. Do not add a bundler.
 ```
 index.html                  # entry; loads src/main.js as an ES module
 CLAUDE.md  README.md  DECISIONS.md  OPEN-QUESTIONS.md
-data/                       # READ-ONLY CSVs + downloads + meta.json
+data/                       # READ-ONLY CSVs + meta.json (+ provenance files, not linked from the page)
 fonts/                      # self-hosted woff2 (Roboto 300, Roboto Slab 700) + licences
 vendor/                     # pinned, unmodified D3 modules + licences (d3-dsv only; d3-selection was removed, see DECISIONS.md)
 src/
@@ -166,7 +166,7 @@ Colors: Jet `#333333`, Electric Blue `#0033FF`, White, Sunglow `#FFCC33`; second
 ## 7. Layout and components
 
 Desktop: header; left column (about 300 px); main area; right panel (about 340 px) when an item is selected.
-- **Header**: "Cyber norms tracker: European Union" (title in `copy.json`), tabs Explore / Methodology, links "Read the report" and "Download data".
+- **Header**: "Cyber norms tracker: European Union" (title in `copy.json`), tabs Explore / Methodology, link "Read the report" (the "Download data" link was removed on 2026-12-14).
 - **Left column**: intro text, "Explore by" toggle (Topic | Job), **[v2] combobox (5.9)**, dropdown filters (Norm, Norm type, Topic, Job category, Type), **[v2] checkboxes "Include secondary matches" (default on) and "Show non-matching dots" (default off, only where it can act, 5.8)**, legend (entries depend on what is active: filled yellow = matches, ring = secondary match, blue = no filter, pale = non-match when shown, DO/DON'T tags), "One dot = one link between a norm and an item."
 - **Opening** (S0), **JobPicker**, **Matrix**, **DetailPanel**, **ResultList**, **CommissionNote**, **Methodology tab**: as in revision 1. The matrix stays as the overview on the landing view; **[v2]** cells outside the current selection grey out (greyed text must still pass contrast) and cells containing matches are yellow.
 - **Top bar [v2]**: active-filter chips (yellow, with remove buttons, e.g. "Item: EEAS", "Topic: Stability and security"), "Clear all", then the count line (5.6).

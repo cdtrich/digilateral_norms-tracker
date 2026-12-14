@@ -8,8 +8,7 @@
   "header": {
     "readReport": "Read the report",
     "reportUrl": "https://www.interface-eu.org/publications/how-the-eu-implements-the-un-cyber-norms",
-    "reportUrlPlaceholder": "[link to the report]",
-    "downloadData": "Download data"
+    "reportUrlPlaceholder": "[link to the report]"
   },
   "intro": "The UN cyber norms are voluntary, but the EU applies many of them through laws, institutions and partnerships, often without saying so. The Cyber Norms Tracker makes those links visible. It lets diplomats, regulators and practitioners see how each norm is put into practice, and where their own policy area connects to the UN framework.",
   "opening": {
@@ -319,13 +318,6 @@
           "It shows that a measure aligns with a norm, not how well it is implemented. The report notes that most EU implementation is implicit: measures are rarely framed as contributions to the UN framework."
         ],
         "confirm": "the data cut-off date, licence, citation and contact, and any further limits."
-      },
-      {
-        "id": "download",
-        "nav": "Download data",
-        "heading": "Download data",
-        "paragraphs": ["The data behind the tracker is free to reuse."],
-        "downloads": true
       },
       {
         "id": "version",

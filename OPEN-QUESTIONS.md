@@ -11,13 +11,13 @@
 7. Four types, or merge institutions and partnerships as in the report?
 8. Should the single Commission link (Norm I) stay?
 9. Report version the data follows; data cut-off date.
-10. Licence, citation, contact; intro text and item descriptions (placeholders in the UI).
+10. Licence, citation, contact; intro text and item descriptions (placeholders in the UI). (2026-12-14: licence and citation are not shown anywhere since the download section was removed; contact is filled in. Intro text and item descriptions stay open.)
 
 ## Raised during setup (2026-11-11)
 
 11. ~~**Two items share the short name “CSA”.**~~ Resolved (owner, 2026-11-11): listing both is fine. Cyber Solidarity Act has `short_name` “CSA (Solidarity)” and the Cybersecurity Act has “CSA (Certification)”. A search for “CSA” therefore lists both (list mode) and selects neither. Is that intended, or should one of them carry “CSA” as an alias?
 12. **Aliases include pre-cleaning misspellings** (owner raises with the client; data stays as is) (e.g. “EU-OSCE cooperaiton”, “Network Code … ((Delegated Regulation 2024/1366)”), matching the merges in CLEANING_LOG.md. They are searchable, which is harmless. Confirm they are meant to stay as aliases.
-13. **`meta.json`:** version, date and contact filled in (owner, 2026-11-13); `source_report_version`, `licence` and `citation` are still open. Was: **`meta.json` is new** (stays null; the client fills it in) (`data/meta.json`, all values null). Who fills in version, date, report version, licence, citation and contact?
+13. **`meta.json`:** version, date and contact filled in (owner, 2026-11-13); `source_report_version`, `licence` and `citation` are still open. (2026-12-14: `licence` and `citation` are no longer shown on the page, which has no download section any more; they stay as null keys in `meta.json`, which check-data still requires. Fill them in only if they are to be shown again.) Was: **`meta.json` is new** (stays null; the client fills it in) (`data/meta.json`, all values null). Who fills in version, date, report version, licence, citation and contact?
 14. **Methodology, “What it shows”** still says “Dots are grouped by topic or by job category, depending on the starting point.” Since BUILD_SPEC 12.1 the dots are always grouped by topic and the job path is a lens. Proposed wording for the authors: “Dots are always grouped by topic; choosing a job category highlights the links that matter for it.”
 15. ~~**Report URL**~~ Resolved (owner, 2026-11-13): https://www.interface-eu.org/publications/how-the-eu-implements-the-un-cyber-norms, in `copy.header.reportUrl`.
 16. **UI microcopy to review** (functional labels written during the build, all in `copy.json`): legend lines (“Link (no search or filter)”, “Matches through a secondary topic or job”), job picker heading and count explanation, matrix “+n” explanation, “View as table”, “Escape” hint, mobile match labels, panel “Show less / Show fewer norms”.
@@ -58,7 +58,7 @@
 ## Raised with step 6 (2026-12-06)
 
 36. **Sheet README tab** still describes `size` and `version` and says the Commission is not listed “for now”. Suggested replacement text is in the step 6 hand-back (the README tab is not read by the pipeline, so this is for the authors only).
-37. **New microcopy to review:** the v2 variants in `copy.json` (`controls.commissionHelper`, `commissionNote`, `tiles.*.explain`, the methodology sections what-it-shows, coding, topics-jobs, types, commission, preparation, download) and `methodology.contents`, `cutoffLabel`, `cutoffPlaceholder`.
+37. **New microcopy to review:** the v2 variants in `copy.json` (`controls.commissionHelper`, `commissionNote`, `tiles.*.explain`, the methodology sections what-it-shows, coding, topics-jobs, types, commission, preparation; download removed 2026-12-14) and `methodology.contents`, `cutoffLabel`, `cutoffPlaceholder`.
 
 ## Raised with data v2-2 (2026-12-08)
 
@@ -92,3 +92,7 @@
 
 51. ~~**What view 1 offered that the one view does differently** (see DECISIONS, 2026-12-13). Is any of this worth bringing back? (a) The block drill-down topic › norm › type › item, with a breadcrumb, Escape to go up and item rows with link counts per type. Now a norm plus a type lists the items as cards when there are 12 links or fewer; with a topic chosen as well, the topic lens keeps every dot and only highlights the matches. (b) In the old search box, Enter picked the first of several results; now a result row is clicked, or a suggestion is chosen with ArrowDown and Enter in “Find an item”. (c) The view 1 live-region sentence also gave the number of norms and of secondary matches (“85 links match the filters across 8 norms, 49 of them through a secondary…”); the one view says “85 of 192 links match: job Diplomat.”~~ Answered 2026-12-13 (owner): accepted as is, no code change.
 52. ~~**Table caption** (`grid.tableCaption`): “All links, grouped by topic…”, but the table lists the visible links only (all of them on a lens or with “Show non-matching dots”). It was already so in view 2; now it is the only behaviour. Reword, e.g. “The links shown, grouped by topic…”? (Copy not changed.)~~ Answered 2026-12-13 (owner): the caption now starts “Links shown, grouped by topic.”; the rest is unchanged.
+
+## Raised with removing the data download (2026-12-14)
+
+53. **Copy that still mentions downloads** (not changed; wording was out of scope): `methodology` section “Data preparation” in `copy.json`: v1 “Every change is listed in the cleaning log below, and the R script that makes them is available for download.” and v2 “The cleaning log below lists every step and warning of the last run, and the R script is available for download.” Neither the cleaning log nor the R script is linked from the page (the cleaning log was not shown “below” before either). And `index.html` `<noscript>`: “The data can be downloaded from the data/ folder.” Reword or drop these sentences? For example, end the v2 sentence list without the last item, and make the noscript line “The Cyber norms tracker needs JavaScript.”

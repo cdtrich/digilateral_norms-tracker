@@ -1,8 +1,8 @@
-// Header: title, Explore / Methodology tabs, report and download links.
+// Header: title, Explore / Methodology tabs, report link.
 import { h } from "./dom.js";
 
 export function createHeader(ctx) {
-  const { copy, store, actions } = ctx;
+  const { copy, store } = ctx;
   const tab = (view) =>
     h(
       "a",
@@ -51,17 +51,6 @@ export function createHeader(ctx) {
       "div",
       { class: "header-links" },
       report,
-      h(
-        "a",
-        {
-          href: "?tab=methodology#download",
-          onClick: (e) => {
-            e.preventDefault();
-            actions.goMethodology("download");
-          },
-        },
-        copy.header.downloadData,
-      ),
     ),
   );
 

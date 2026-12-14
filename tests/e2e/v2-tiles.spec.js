@@ -361,7 +361,7 @@ test("Commission explanation: no helper line with v2 data, no Commission note in
   }
 });
 
-test("methodology with v2 data: contents, v2 text, To confirm boxes, downloads, cut-off date", async ({
+test("methodology with v2 data: contents, v2 text, To confirm boxes, no downloads, cut-off date", async ({
   page,
 }) => {
   await page.goto("./?tab=methodology");
@@ -398,17 +398,17 @@ test("methodology with v2 data: contents, v2 text, To confirm boxes, downloads, 
   await expect(page.locator(".to-confirm")).toHaveCount(
     SHOW_DRAFT_MARKERS ? confirms : 0,
   );
-  const files = await page
-    .locator(".downloads a")
-    .evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-  expect(files).toContain("data/norms_tracker_data_v2.xlsx");
-  expect(files).not.toContain("data/norms_tracker_data_v1.xlsx");
+  // no data download (owner, 2026-12-14): no header link, no section, no contents entry
+  await expect(page.getByRole("link", { name: "Download data" })).toHaveCount(0);
+  await expect(page.locator("#download, .downloads, a[download]")).toHaveCount(0);
+  await expect(
+    page.getByRole("navigation", { name: "Contents" }).getByRole("link"),
+  ).toHaveText(copy.methodology.sections.filter((s) => !s.data || s.data === "v2").map((s) => s.nav));
   const [y, mo, d] = fixtureVersion().cutoff_date.split("-").map(Number);
   const date = `${d} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][mo - 1]} ${y}`;
   await expect(page.locator("#version .cutoff")).toHaveText(
     `Data cut-off: ${date}`,
   );
-  await expect(page.locator("#download .cutoff")).toHaveCount(0); // cut-off shown under “Version and contact” only
   await expect(page.locator("body")).not.toContainText("[?]");
   await expectNoSeriousAxe(page, "methodology v2");
 });
@@ -420,17 +420,13 @@ test("meta.json fields: an empty one shows its label (and toBeConfirmed if set),
   const emptyField = (k) => (mf.toBeConfirmed ? `${mf[k]}: ${mf.toBeConfirmed}` : mf[k]);
   await page.goto("./?tab=methodology");
   await ready(page);
-  // licence and citation are not shown above the downloads (owner, 2026-12-12)
-  await expect(page.locator("#download .meta-field--licence")).toHaveCount(0);
-  await expect(page.locator("#download .meta-field--citation")).toHaveCount(0);
+  // licence and citation are not shown (owner, 2026-12-12)
+  await expect(page.locator(".meta-field--licence, .meta-field--citation")).toHaveCount(0);
   await expect(
     page.locator("#version .meta-field--source_report_version"),
   ).toHaveText(emptyField("source_report_version"));
-  await expect(page.locator("#download")).not.toContainText("Placeholder");
-  for (const id of ["download", "version"]) {
-    const text = await page.locator(`#${id}`).innerText();
-    expect(text, id).not.toMatch(/\bnull\b|\bundefined\b|\[/); // no placeholder brackets at all here
-  }
+  const text = await page.locator("#version").innerText();
+  expect(text).not.toMatch(/\bnull\b|\bundefined\b|\[/); // no placeholder brackets at all here
   const body = await page.locator(".meth-body").innerText();
   expect(body).not.toMatch(/\bnull\b|\bundefined\b|\[\?\]|\[\s*\]/);
   await expectNoSeriousAxe(page, "methodology meta fields");

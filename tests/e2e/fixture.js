@@ -1,7 +1,7 @@
 // Serve a frozen fixture instead of data/*.csv, so golden values in the e2e specs do not move when the nightly
 // job publishes a sheet edit. v2 (default): tests/fixtures/v2 (data_v2-2). v1: tests/fixtures/v1 (data/ before
 // the first sync), for the v1 code path the site still supports. Nothing in the site changes: the requests
-// are intercepted. meta.json and the downloads still come from data/. live-data.spec.js runs on data/ itself.
+// are intercepted. meta.json still comes from data/. live-data.spec.js runs on data/ itself.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
